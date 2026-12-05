@@ -1,0 +1,277 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+servers:
+  - url: /api
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HealthStatus"}
+  /works:
+    get:
+      operationId: listWorks
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: type, in: query, schema: {type: string}}
+        - {name: subject, in: query, schema: {type: string}}
+        - {name: institutionId, in: query, schema: {type: string}}
+        - {name: researcherId, in: query, schema: {type: string}}
+        - {name: country, in: query, schema: {type: string}}
+        - {name: sort, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: Works
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Work"}}
+    post:
+      operationId: registerWork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkInput"}
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Work"}
+  /works/{id}:
+    get:
+      operationId: getWork
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Work and connections
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/WorkDetail"}
+  /institutions:
+    get:
+      operationId: listInstitutions
+      responses:
+        "200":
+          description: Institutions
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Institution"}}
+  /researchers:
+    get:
+      operationId: listResearchers
+      responses:
+        "200":
+          description: Researchers
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Researcher"}}
+  /profile:
+    get:
+      operationId: getProfile
+      responses:
+        "200":
+          description: Current profile
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Profile"}
+    put:
+      operationId: saveProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProfileInput"}
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Profile"}
+  /citations:
+    post:
+      operationId: registerCitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CitationInput"}
+      responses:
+        "201":
+          description: Citation submitted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Citation"}
+  /insights:
+    get:
+      operationId: getInsights
+      responses:
+        "200":
+          description: Bibliometric summary of indexed demonstration records
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Insights"}
+  /admin:
+    get:
+      operationId: getAdmin
+      responses:
+        "200":
+          description: Review queue
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Admin"}
+  /admin/citations/{id}:
+    patch:
+      operationId: reviewCitation
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ReviewInput"}
+      responses:
+        "200":
+          description: Reviewed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Citation"}
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string}
+    WorkInput:
+      type: object
+      required: [title, type, abstract, author, institutionId, year, subjects]
+      properties:
+        title: {type: string, minLength: 5, maxLength: 500}
+        type: {type: string, enum: [thesis, journal]}
+        abstract: {type: string, minLength: 20, maxLength: 10000}
+        author: {type: string, minLength: 2}
+        institutionId: {type: string}
+        year: {type: integer, minimum: 1900, maximum: 2027}
+        subjects: {type: array, minItems: 1, items: {type: string}}
+        doi: {type: string}
+        repositoryUrl: {type: string}
+        degree: {type: string}
+        journal: {type: string}
+    Work:
+      allOf:
+        - {$ref: "#/components/schemas/WorkInput"}
+        - type: object
+          required: [id, researcherId, institution, country, citationCount, status, demo]
+          properties:
+            id: {type: string}
+            researcherId: {type: string}
+            institution: {type: string}
+            country: {type: string}
+            citationCount: {type: integer}
+            status: {type: string}
+            demo: {type: boolean}
+    WorkDetail:
+      type: object
+      required: [work, citingWorks, relatedWorks, citations]
+      properties:
+        work: {$ref: "#/components/schemas/Work"}
+        citingWorks: {type: array, items: {$ref: "#/components/schemas/Work"}}
+        relatedWorks: {type: array, items: {$ref: "#/components/schemas/Work"}}
+        citations: {type: array, items: {$ref: "#/components/schemas/Citation"}}
+    Institution:
+      type: object
+      required: [id, name, country, city, description, website, workCount]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        country: {type: string}
+        city: {type: string}
+        description: {type: string}
+        website: {type: string}
+        workCount: {type: integer}
+    Researcher:
+      type: object
+      required: [id, name, institutionId, institution, bio, subjects, workCount]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        institutionId: {type: string}
+        institution: {type: string}
+        bio: {type: string}
+        subjects: {type: array, items: {type: string}}
+        workCount: {type: integer}
+    ProfileInput:
+      type: object
+      required: [name, bio, institutionId, subjects]
+      properties:
+        name: {type: string, minLength: 2}
+        bio: {type: string, maxLength: 2000}
+        institutionId: {type: string}
+        subjects: {type: array, items: {type: string}}
+        orcid: {type: string}
+    Profile:
+      allOf:
+        - {$ref: "#/components/schemas/ProfileInput"}
+        - type: object
+          required: [id, role]
+          properties:
+            id: {type: string}
+            role: {type: string, enum: [researcher, admin]}
+    CitationInput:
+      type: object
+      required: [citingWorkId, citedWorkId, evidence]
+      properties:
+        citingWorkId: {type: string}
+        citedWorkId: {type: string}
+        evidence: {type: string, minLength: 10, maxLength: 3000}
+    Citation:
+      allOf:
+        - {$ref: "#/components/schemas/CitationInput"}
+        - type: object
+          required: [id, status, citingTitle, citedTitle]
+          properties:
+            id: {type: string}
+            status: {type: string, enum: [pending, verified, rejected]}
+            citingTitle: {type: string}
+            citedTitle: {type: string}
+    ReviewInput:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [verified, rejected]}
+    Metric:
+      type: object
+      required: [label, count]
+      properties:
+        label: {type: string}
+        count: {type: integer}
+    Insights:
+      type: object
+      required: [works, theses, journals, researchers, institutions, citations, countries, subjects, years, countryCounts, demo]
+      properties:
+        works: {type: integer}
+        theses: {type: integer}
+        journals: {type: integer}
+        researchers: {type: integer}
+        institutions: {type: integer}
+        citations: {type: integer}
+        countries: {type: integer}
+        demo: {type: boolean}
+        subjects: {type: array, items: {$ref: "#/components/schemas/Metric"}}
+        years: {type: array, items: {$ref: "#/components/schemas/Metric"}}
+        countryCounts: {type: array, items: {$ref: "#/components/schemas/Metric"}}
+    Admin:
+      type: object
+      required: [citations, works, pendingCount]
+      properties:
+        citations: {type: array, items: {$ref: "#/components/schemas/Citation"}}
+        works: {type: array, items: {$ref: "#/components/schemas/Work"}}
+        pendingCount: {type: integer}

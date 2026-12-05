@@ -1,0 +1,14 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import catalogRouter from "./catalog";
+import profileRouter from "./profile";
+import citationsRouter from "./citations";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(catalogRouter);
+router.use(profileRouter);
+router.use(citationsRouter);
+
+export default router;

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "AfriScholar"
+description = "An African research discovery platform connecting theses, journal publications, researchers and institutions through verified citations and bibliometric insights."
+version = "1.0.0"
+id = "artifacts/afri-scholar"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18193
+
+[services.development]
+run = "pnpm --filter @workspace/afri-scholar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/afri-scholar", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/afri-scholar/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18193"
+BASE_PATH = "/"

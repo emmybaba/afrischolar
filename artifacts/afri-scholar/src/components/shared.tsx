@@ -93,7 +93,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 md:px-8 py-10 flex flex-col md:flex-row gap-6 md:items-end justify-between">
         <div className="max-w-md">
           <Logo />
-          <p className="mt-3 text-sm text-muted-foreground">A discovery home for African theses and the scholarship they inspire. Records shown here form a demonstration dataset — illustrative, not verified scholarship.</p>
+          <p className="mt-3 text-sm text-muted-foreground">A discovery home for African scholars and the scholarship they inspire.</p>
         </div>
         <div className="font-mono text-xs text-muted-foreground">Citations are reviewed by people, one at a time.</div>
       </div>

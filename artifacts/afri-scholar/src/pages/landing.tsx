@@ -25,8 +25,8 @@ export default function Landing() {
       <section className="mx-auto grid max-w-7xl gap-10 px-4 md:px-8 pt-8 md:pt-16 lg:grid-cols-[1.25fr_1fr] items-center">
         <div>
           <div className="rise"><DemoTag /></div>
-          <h1 className="rise font-display mt-5 text-5xl md:text-7xl font-semibold leading-[0.98]" style={{ animationDelay: '80ms' }}>
-            The thesis on the shelf<br />is a <em className="text-primary">conversation</em><br />waiting to start.
+          <h1 className="rise font-display mt-5 text-4xl md:text-6xl font-semibold leading-[1.05]" style={{ animationDelay: '80ms' }}>
+            Your scholastic productivity is a <em className="text-primary">visibility</em> the global audience is waiting for.
           </h1>
           <p className="rise mt-6 max-w-xl text-lg text-muted-foreground" style={{ animationDelay: '160ms' }}>
             AfriScholar gives African theses a findable home and traces the journal articles and later theses that build on them — subject by subject, institution by institution.
@@ -104,7 +104,7 @@ export default function Landing() {
 
       <section className="mx-auto mt-24 max-w-7xl px-4 md:px-8">
         <div className="adire-dots relative overflow-hidden rounded-3xl bg-primary px-8 py-14 text-primary-foreground md:px-14">
-          <h2 className="font-display max-w-2xl text-4xl md:text-5xl font-semibold">Your thesis took years. Let it be found.</h2>
+          <h2 className="font-display max-w-2xl text-4xl md:text-5xl font-semibold">Your research took dedicated time and effort. Let it be found.</h2>
           <p className="mt-4 max-w-xl opacity-80">Create an account, set up your researcher profile, and register your work's metadata in a few minutes.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/sign-up" className="rounded-full bg-accent px-6 py-3 font-medium text-accent-foreground hover:opacity-90" data-testid="link-cta-signup">Create an account</Link>

@@ -3,15 +3,17 @@ import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useRegisterWork, useListInstitutions, useSaveProfile, useListWorks, useGetAdmin, useReviewCitation,
+  useListCollaborations, useRespondCollaboration,
   getListWorksQueryKey, getGetInsightsQueryKey, getListInstitutionsQueryKey, getListResearchersQueryKey,
-  getGetProfileQueryKey, getGetAdminQueryKey, getGetWorkQueryKey, type WorkInputType,
+  getGetProfileQueryKey, getGetAdminQueryKey, getGetWorkQueryKey, getListCollaborationsQueryKey, type WorkInputType,
 } from '@workspace/api-client-react';
-import { X, Check, Ban, ShieldAlert, Save, Send } from 'lucide-react';
+import { X, Check, Ban, ShieldAlert, Save, Send, Handshake, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { PageHead, WorkCard, ErrorState, Empty, useMyProfile, errMsg, errStatus, initials, TypeMark } from '@/components/shared';
 import { StatusPill } from '@/pages/work-detail';
+import { COLLAB_TYPES } from '@/pages/directory';
 
 const inp = 'mt-1.5 w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition';
 
@@ -131,12 +133,130 @@ export function Profile() {
         <Field label="ORCID iD" hint="Optional, e.g. 0000-0002-1825-0097"><input className={inp} value={f.orcid} onChange={e => setF({ ...f, orcid: e.target.value })} data-testid="input-orcid" /></Field>
         <Button type="submit" disabled={!valid || save.isPending} data-testid="button-save-profile"><Save className="mr-2 h-4 w-4" />{save.isPending ? 'Saving…' : 'Save profile'}</Button>
       </form>
-      <section>
-        <div className="flex items-end justify-between"><h2 className="font-display text-3xl">My works</h2><Link href="/register" className="text-sm text-primary" data-testid="link-register-more">Register a work →</Link></div>
-        <div className="mt-5">{mine.isLoading ? <Skeleton className="h-40 w-full" /> : !mine.data?.length ? <Empty title="No works yet">Registered works linked to your account appear here.</Empty> : <div className="grid gap-4">{mine.data.map((w, i) => <WorkCard key={w.id} w={w} i={i} />)}</div>}</div>
+      <section className="space-y-10">
+        <div>
+          <div className="flex items-end justify-between"><h2 className="font-display text-3xl">My works</h2><Link href="/register" className="text-sm text-primary" data-testid="link-register-more">Register a work →</Link></div>
+          <div className="mt-5">{mine.isLoading ? <Skeleton className="h-40 w-full" /> : !mine.data?.length ? <Empty title="No works yet">Registered works linked to your account appear here.</Empty> : <div className="grid gap-4">{mine.data.map((w, i) => <WorkCard key={w.id} w={w} i={i} />)}</div>}</div>
+        </div>
+        <CollaborationsPanel />
       </section>
     </div>
   </>);
+}
+
+const collabTypeLabel = Object.fromEntries(COLLAB_TYPES.map(t => [t.value, t.label]));
+const collabStatusCls: Record<string, string> = {
+  pending: 'bg-accent/20 text-accent-foreground',
+  accepted: 'bg-chart-4/15 text-chart-4',
+  declined: 'bg-destructive/10 text-destructive',
+};
+
+function CollaborationsPanel() {
+  const { data, isLoading, isError, refetch } = useListCollaborations();
+  const respond = useRespondCollaboration();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [tab, setTab] = useState<'incoming' | 'outgoing'>('incoming');
+
+  const act = (id: string, status: 'accepted' | 'declined') =>
+    respond.mutate(
+      { id, data: { status } },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: getListCollaborationsQueryKey() });
+          toast({ title: status === 'accepted' ? 'Collaboration accepted' : 'Collaboration declined' });
+        },
+        onError: err => toast({ title: 'Could not update request', description: errMsg(err), variant: 'destructive' }),
+      },
+    );
+
+  const incoming = data?.incoming ?? [];
+  const outgoing = data?.outgoing ?? [];
+  const list = tab === 'incoming' ? incoming : outgoing;
+
+  return (
+    <div data-testid="section-collaborations">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="font-display text-3xl flex items-center gap-2"><Handshake className="h-6 w-6 text-primary" />Collaboration requests</h2>
+        <div className="flex gap-1 rounded-full border bg-card p-1">
+          {(['incoming', 'outgoing'] as const).map(t => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              data-testid={`tab-collab-${t}`}
+              className={`rounded-full px-3 py-1 text-xs capitalize transition-colors ${tab === t ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}
+            >
+              {t === 'incoming' ? `Incoming (${incoming.length})` : `Sent (${outgoing.length})`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-5">
+        {isLoading ? (
+          <Skeleton className="h-36 w-full" />
+        ) : isError ? (
+          <ErrorState onRetry={() => refetch()} />
+        ) : !list.length ? (
+          <Empty title={tab === 'incoming' ? 'No incoming requests yet' : 'No sent requests yet'}>
+            {tab === 'incoming'
+              ? 'Collaboration proposals from other researchers will appear here.'
+              : 'Visit any scholar profile to send a Request for Collaboration.'}
+          </Empty>
+        ) : (
+          <div className="space-y-3">
+            {list.map(c => (
+              <div key={c.id} className="rounded-xl border bg-card p-5 text-sm" data-testid={`card-collab-${c.id}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${collabStatusCls[c.status] || collabStatusCls.pending}`}>
+                      {c.status}
+                    </span>
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs">
+                      {collabTypeLabel[c.collaborationType] || c.collaborationType}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {new Date(c.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="font-display mt-2.5 text-lg">{c.topic}</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {tab === 'incoming' ? (
+                    <>
+                      From <span className="font-medium text-foreground">{c.requesterName}</span>
+                      {c.requesterInstitution ? ` · ${c.requesterInstitution}` : ''}
+                      {c.requesterEmail && (
+                        <a href={`mailto:${c.requesterEmail}`} className="ml-2 inline-flex items-center gap-1 text-primary hover:underline">
+                          <Mail className="h-3 w-3" />{c.requesterEmail}
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      To <Link href={`/researchers/${c.recipientId}`} className="font-medium text-primary hover:underline">{c.recipientName}</Link>
+                      {c.recipientInstitution ? ` · ${c.recipientInstitution}` : ''}
+                    </>
+                  )}
+                </div>
+                <p className="mt-3 whitespace-pre-line border-l-2 border-accent pl-3 text-muted-foreground">{c.message}</p>
+                {tab === 'incoming' && c.status === 'pending' && (
+                  <div className="mt-4 flex gap-2">
+                    <Button size="sm" onClick={() => act(c.id, 'accepted')} disabled={respond.isPending} data-testid={`button-accept-collab-${c.id}`}>
+                      <Check className="mr-1 h-4 w-4" />Accept
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => act(c.id, 'declined')} disabled={respond.isPending} data-testid={`button-decline-collab-${c.id}`}>
+                      <Ban className="mr-1 h-4 w-4" />Decline
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function Admin() {

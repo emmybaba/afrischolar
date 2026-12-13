@@ -451,3 +451,98 @@ export const ReviewCitationResponse = zod.object({
 }))
 
 
+export const ListCollaborationsResponse = zod.object({
+  "incoming": zod.array(zod.object({
+  "id": zod.string(),
+  "recipientId": zod.string(),
+  "recipientName": zod.string(),
+  "recipientInstitution": zod.string(),
+  "requesterId": zod.string(),
+  "requesterName": zod.string(),
+  "requesterEmail": zod.string(),
+  "requesterInstitution": zod.string(),
+  "topic": zod.string(),
+  "collaborationType": zod.enum(['joint_research', 'co_authorship', 'data_sharing', 'supervision', 'grant_proposal', 'other']),
+  "message": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'declined']),
+  "createdAt": zod.string()
+})),
+  "outgoing": zod.array(zod.object({
+  "id": zod.string(),
+  "recipientId": zod.string(),
+  "recipientName": zod.string(),
+  "recipientInstitution": zod.string(),
+  "requesterId": zod.string(),
+  "requesterName": zod.string(),
+  "requesterEmail": zod.string(),
+  "requesterInstitution": zod.string(),
+  "topic": zod.string(),
+  "collaborationType": zod.enum(['joint_research', 'co_authorship', 'data_sharing', 'supervision', 'grant_proposal', 'other']),
+  "message": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'declined']),
+  "createdAt": zod.string()
+}))
+})
+
+
+
+export const createCollaborationBodyTopicMin = 5;
+export const createCollaborationBodyTopicMax = 200;
+
+export const createCollaborationBodyMessageMin = 20;
+export const createCollaborationBodyMessageMax = 3000;
+
+export const createCollaborationBodyContactEmailMax = 200;
+
+
+
+export const CreateCollaborationBody = zod.object({
+  "recipientId": zod.string().min(1),
+  "topic": zod.string().min(createCollaborationBodyTopicMin).max(createCollaborationBodyTopicMax),
+  "collaborationType": zod.enum(['joint_research', 'co_authorship', 'data_sharing', 'supervision', 'grant_proposal', 'other']),
+  "message": zod.string().min(createCollaborationBodyMessageMin).max(createCollaborationBodyMessageMax),
+  "contactEmail": zod.string().max(createCollaborationBodyContactEmailMax).optional()
+})
+
+export const CreateCollaborationResponse = zod.object({
+  "id": zod.string(),
+  "recipientId": zod.string(),
+  "recipientName": zod.string(),
+  "recipientInstitution": zod.string(),
+  "requesterId": zod.string(),
+  "requesterName": zod.string(),
+  "requesterEmail": zod.string(),
+  "requesterInstitution": zod.string(),
+  "topic": zod.string(),
+  "collaborationType": zod.enum(['joint_research', 'co_authorship', 'data_sharing', 'supervision', 'grant_proposal', 'other']),
+  "message": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'declined']),
+  "createdAt": zod.string()
+})
+
+
+export const RespondCollaborationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RespondCollaborationBody = zod.object({
+  "status": zod.enum(['accepted', 'declined'])
+})
+
+export const RespondCollaborationResponse = zod.object({
+  "id": zod.string(),
+  "recipientId": zod.string(),
+  "recipientName": zod.string(),
+  "recipientInstitution": zod.string(),
+  "requesterId": zod.string(),
+  "requesterName": zod.string(),
+  "requesterEmail": zod.string(),
+  "requesterInstitution": zod.string(),
+  "topic": zod.string(),
+  "collaborationType": zod.enum(['joint_research', 'co_authorship', 'data_sharing', 'supervision', 'grant_proposal', 'other']),
+  "message": zod.string(),
+  "status": zod.enum(['pending', 'accepted', 'declined']),
+  "createdAt": zod.string()
+})
+
+

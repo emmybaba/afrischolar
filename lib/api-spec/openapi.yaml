@@ -143,6 +143,44 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Citation"}
+  /collaborations:
+    get:
+      operationId: listCollaborations
+      responses:
+        "200":
+          description: Incoming and outgoing collaboration requests for the signed-in user
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CollaborationList"}
+    post:
+      operationId: createCollaboration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CollaborationInput"}
+      responses:
+        "201":
+          description: Collaboration request sent
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CollaborationRequest"}
+  /collaborations/{id}:
+    patch:
+      operationId: respondCollaboration
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CollaborationResponseInput"}
+      responses:
+        "200":
+          description: Collaboration request updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CollaborationRequest"}
 components:
   schemas:
     HealthStatus:
@@ -275,3 +313,43 @@ components:
         citations: {type: array, items: {$ref: "#/components/schemas/Citation"}}
         works: {type: array, items: {$ref: "#/components/schemas/Work"}}
         pendingCount: {type: integer}
+    CollaborationType:
+      type: string
+      enum: [joint_research, co_authorship, data_sharing, supervision, grant_proposal, other]
+    CollaborationInput:
+      type: object
+      required: [recipientId, topic, collaborationType, message]
+      properties:
+        recipientId: {type: string, minLength: 1}
+        topic: {type: string, minLength: 5, maxLength: 200}
+        collaborationType: {$ref: "#/components/schemas/CollaborationType"}
+        message: {type: string, minLength: 20, maxLength: 3000}
+        contactEmail: {type: string, maxLength: 200}
+    CollaborationResponseInput:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [accepted, declined]}
+    CollaborationRequest:
+      type: object
+      required: [id, recipientId, recipientName, recipientInstitution, requesterId, requesterName, requesterEmail, requesterInstitution, topic, collaborationType, message, status, createdAt]
+      properties:
+        id: {type: string}
+        recipientId: {type: string}
+        recipientName: {type: string}
+        recipientInstitution: {type: string}
+        requesterId: {type: string}
+        requesterName: {type: string}
+        requesterEmail: {type: string}
+        requesterInstitution: {type: string}
+        topic: {type: string}
+        collaborationType: {$ref: "#/components/schemas/CollaborationType"}
+        message: {type: string}
+        status: {type: string, enum: [pending, accepted, declined]}
+        createdAt: {type: string}
+    CollaborationList:
+      type: object
+      required: [incoming, outgoing]
+      properties:
+        incoming: {type: array, items: {$ref: "#/components/schemas/CollaborationRequest"}}
+        outgoing: {type: array, items: {$ref: "#/components/schemas/CollaborationRequest"}}

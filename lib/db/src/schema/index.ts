@@ -21,3 +21,4 @@ export * from "./institutions";
 export * from "./researchers";
 export * from "./works";
 export * from "./citations";
+export * from "./collaborations";

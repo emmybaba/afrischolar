@@ -167,6 +167,78 @@ export interface Admin {
   pendingCount: number;
 }
 
+export type CollaborationType = typeof CollaborationType[keyof typeof CollaborationType];
+
+
+export const CollaborationType = {
+  joint_research: 'joint_research',
+  co_authorship: 'co_authorship',
+  data_sharing: 'data_sharing',
+  supervision: 'supervision',
+  grant_proposal: 'grant_proposal',
+  other: 'other',
+} as const;
+
+export interface CollaborationInput {
+  /** @minLength 1 */
+  recipientId: string;
+  /**
+     * @minLength 5
+     * @maxLength 200
+     */
+  topic: string;
+  collaborationType: CollaborationType;
+  /**
+     * @minLength 20
+     * @maxLength 3000
+     */
+  message: string;
+  /** @maxLength 200 */
+  contactEmail?: string;
+}
+
+export type CollaborationResponseInputStatus = typeof CollaborationResponseInputStatus[keyof typeof CollaborationResponseInputStatus];
+
+
+export const CollaborationResponseInputStatus = {
+  accepted: 'accepted',
+  declined: 'declined',
+} as const;
+
+export interface CollaborationResponseInput {
+  status: CollaborationResponseInputStatus;
+}
+
+export type CollaborationRequestStatus = typeof CollaborationRequestStatus[keyof typeof CollaborationRequestStatus];
+
+
+export const CollaborationRequestStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  declined: 'declined',
+} as const;
+
+export interface CollaborationRequest {
+  id: string;
+  recipientId: string;
+  recipientName: string;
+  recipientInstitution: string;
+  requesterId: string;
+  requesterName: string;
+  requesterEmail: string;
+  requesterInstitution: string;
+  topic: string;
+  collaborationType: CollaborationType;
+  message: string;
+  status: CollaborationRequestStatus;
+  createdAt: string;
+}
+
+export interface CollaborationList {
+  incoming: CollaborationRequest[];
+  outgoing: CollaborationRequest[];
+}
+
 export type ListWorksParams = {
 q?: string;
 type?: string;

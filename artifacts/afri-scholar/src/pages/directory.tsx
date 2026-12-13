@@ -1,9 +1,26 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
-import { useListResearchers, useListInstitutions, useListWorks } from '@workspace/api-client-react';
-import { Search, MapPin, ExternalLink, ArrowLeft, GraduationCap } from 'lucide-react';
+import { Show } from '@clerk/react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useListResearchers, useListInstitutions, useListWorks,
+  useCreateCollaboration, getListCollaborationsQueryKey, type CollaborationType,
+} from '@workspace/api-client-react';
+import { Search, MapPin, ExternalLink, ArrowLeft, GraduationCap, Handshake, Send } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PageHead, WorkCard, CardSkeletons, ErrorState, Empty, initials, Bars } from '@/components/shared';
+import { useToast } from '@/hooks/use-toast';
+import { PageHead, WorkCard, CardSkeletons, ErrorState, Empty, initials, Bars, useMyProfile, errMsg } from '@/components/shared';
+
+export const COLLAB_TYPES: { value: CollaborationType; label: string }[] = [
+  { value: 'joint_research', label: 'Joint research' },
+  { value: 'co_authorship', label: 'Co-authorship' },
+  { value: 'data_sharing', label: 'Data or methodology sharing' },
+  { value: 'supervision', label: 'Supervision or mentorship' },
+  { value: 'grant_proposal', label: 'Grant proposal' },
+  { value: 'other', label: 'Other' },
+];
 
 function Filter({ v, set, ph }: { v: string; set: (s: string) => void; ph: string }) {
   return <div className="flex max-w-md items-center gap-2 rounded-lg border bg-card px-3 focus-within:border-primary"><Search className="h-4 w-4 text-muted-foreground" /><input value={v} onChange={e => set(e.target.value)} placeholder={ph} className="h-11 flex-1 bg-transparent outline-none text-sm" data-testid="input-filter" /></div>;
@@ -34,19 +51,42 @@ export function ResearcherDetail() {
   const { id = '' } = useParams<{ id: string }>();
   const { data: rs, isLoading, isError, refetch } = useListResearchers();
   const works = useListWorks({ researcherId: id });
+  const { data: me } = useMyProfile();
+  const [collabOpen, setCollabOpen] = useState(false);
   const r = rs?.find(x => x.id === id);
   if (isLoading) return <div className="mx-auto max-w-7xl px-4 md:px-8 py-14"><Skeleton className="h-32 w-full rounded-2xl" /></div>;
   if (isError) return <div className="mx-auto max-w-3xl px-4 py-20"><ErrorState onRetry={() => refetch()} /></div>;
   if (!r) return <div className="mx-auto max-w-3xl px-4 py-20"><Empty title="Researcher not found"><Link href="/researchers" className="text-primary underline">All researchers</Link></Empty></div>;
   const cites = (works.data || []).reduce((a, w) => a + w.citationCount, 0);
+  const isSelf = me?.id === r.id;
   return (
     <div className="mx-auto max-w-7xl px-4 md:px-8 pt-8">
       <Link href="/researchers" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Researchers</Link>
       <div className="rise mt-6 grid gap-8 md:grid-cols-[auto_1fr] items-start">
         <span className="grid h-28 w-28 place-items-center rounded-[2rem] rounded-tl-[3.5rem] bg-primary font-display text-4xl text-primary-foreground adire-dots">{initials(r.name)}</span>
         <div>
-          <h1 className="font-display text-4xl md:text-5xl font-semibold" data-testid="text-researcher-name">{r.name}</h1>
-          <Link href={`/institutions/${r.institutionId}`} className="mt-1 inline-flex items-center gap-1 text-primary hover:underline"><GraduationCap className="h-4 w-4" />{r.institution}</Link>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="font-display text-4xl md:text-5xl font-semibold" data-testid="text-researcher-name">{r.name}</h1>
+              <Link href={`/institutions/${r.institutionId}`} className="mt-1 inline-flex items-center gap-1 text-primary hover:underline"><GraduationCap className="h-4 w-4" />{r.institution}</Link>
+            </div>
+            {!isSelf && (
+              <div className="pt-1">
+                <Show when="signed-in">
+                  <Button onClick={() => setCollabOpen(true)} data-testid="button-request-collaboration">
+                    <Handshake className="mr-2 h-4 w-4" />Request for Collaboration
+                  </Button>
+                </Show>
+                <Show when="signed-out">
+                  <Link href="/sign-in" data-testid="link-signin-collaborate">
+                    <Button>
+                      <Handshake className="mr-2 h-4 w-4" />Request for Collaboration
+                    </Button>
+                  </Link>
+                </Show>
+              </div>
+            )}
+          </div>
           <p className="mt-4 max-w-2xl text-muted-foreground">{r.bio}</p>
           <div className="mt-4 flex flex-wrap gap-2">{r.subjects.map(s => <Link key={s} href={`/discover?subject=${encodeURIComponent(s)}`} className="rounded-full border bg-card px-2.5 py-0.5 text-xs hover:border-primary">{s}</Link>)}</div>
           <div className="mt-6 flex gap-8 font-mono text-sm"><div><span className="font-display text-3xl text-primary">{works.data?.length ?? r.workCount}</span> works</div><div><span className="font-display text-3xl text-primary">{cites}</span> verified citations</div></div>
@@ -54,7 +94,126 @@ export function ResearcherDetail() {
       </div>
       <h2 className="font-display mt-14 text-3xl">Works</h2>
       <div className="mt-5">{works.isLoading ? <CardSkeletons n={2} /> : !works.data?.length ? <Empty title="No works registered yet" /> : <div className="grid gap-4 md:grid-cols-2">{works.data.map((w, i) => <WorkCard key={w.id} w={w} i={i} />)}</div>}</div>
+      <CollaborationDialog open={collabOpen} onOpenChange={setCollabOpen} scholarName={r.name} scholarInstitution={r.institution} recipientId={r.id} />
     </div>
+  );
+}
+
+function CollaborationDialog({
+  open, onOpenChange, scholarName, scholarInstitution, recipientId,
+}: {
+  open: boolean; onOpenChange: (o: boolean) => void; scholarName: string; scholarInstitution: string; recipientId: string;
+}) {
+  const [collaborationType, setCollaborationType] = useState<CollaborationType>('joint_research');
+  const [topic, setTopic] = useState('');
+  const [message, setMessage] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const m = useCreateCollaboration();
+
+  const emailOk = !contactEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim());
+  const valid = topic.trim().length >= 5 && message.trim().length >= 20 && emailOk;
+
+  const submit = () =>
+    m.mutate(
+      {
+        data: {
+          recipientId,
+          collaborationType,
+          topic: topic.trim(),
+          message: message.trim(),
+          contactEmail: contactEmail.trim() || undefined,
+        },
+      },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: getListCollaborationsQueryKey() });
+          toast({
+            title: 'Collaboration request sent',
+            description: `Your proposal to ${scholarName} has been recorded. Track its status in your profile.`,
+          });
+          setTopic('');
+          setMessage('');
+          setContactEmail('');
+          setCollaborationType('joint_research');
+          onOpenChange(false);
+        },
+        onError: e => toast({ title: 'Could not send request', description: errMsg(e), variant: 'destructive' }),
+      },
+    );
+
+  const inp = 'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary';
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Request for Collaboration</DialogTitle>
+          <DialogDescription>
+            Propose a research collaboration with <span className="font-medium text-foreground">{scholarName}</span>
+            {scholarInstitution ? ` (${scholarInstitution})` : ''}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <label className="block text-sm font-medium">
+            Collaboration type
+            <select
+              className={inp}
+              value={collaborationType}
+              onChange={e => setCollaborationType(e.target.value as CollaborationType)}
+              data-testid="select-collaboration-type"
+            >
+              {COLLAB_TYPES.map(t => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Proposed topic
+            <input
+              className={inp}
+              value={topic}
+              onChange={e => setTopic(e.target.value)}
+              placeholder="e.g. Cross-regional smallholder irrigation adaptation study"
+              data-testid="input-collaboration-topic"
+            />
+            <span className={`text-xs ${topic.trim().length >= 5 ? 'text-chart-4' : 'text-muted-foreground'}`}>
+              {topic.trim().length}/5 characters minimum
+            </span>
+          </label>
+          <label className="block text-sm font-medium">
+            Proposal &amp; how you would like to collaborate
+            <textarea
+              rows={4}
+              className={inp}
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              placeholder="Share your research background, the shared goals of the collaboration, and suggested next steps."
+              data-testid="input-collaboration-message"
+            />
+            <span className={`text-xs ${message.trim().length >= 20 ? 'text-chart-4' : 'text-muted-foreground'}`}>
+              {message.trim().length}/20 characters minimum
+            </span>
+          </label>
+          <label className="block text-sm font-medium">
+            Preferred contact email <span className="font-normal text-muted-foreground">(optional)</span>
+            <input
+              type="email"
+              className={inp}
+              value={contactEmail}
+              onChange={e => setContactEmail(e.target.value)}
+              placeholder="Defaults to your account email"
+              data-testid="input-collaboration-email"
+            />
+            {!emailOk && <span className="text-xs text-destructive">Enter a valid email address</span>}
+          </label>
+          <Button className="w-full" disabled={!valid || m.isPending} onClick={submit} data-testid="button-submit-collaboration">
+            <Send className="mr-2 h-4 w-4" />{m.isPending ? 'Sending…' : 'Send collaboration request'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

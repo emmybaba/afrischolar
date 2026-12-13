@@ -27,6 +27,10 @@ import type {
   Admin,
   Citation,
   CitationInput,
+  CollaborationInput,
+  CollaborationList,
+  CollaborationRequest,
+  CollaborationResponseInput,
   HealthStatus,
   Insights,
   Institution,
@@ -1161,5 +1165,265 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getReviewCitationMutationOptions(options), queryClient);
+    }
+
+export const getListCollaborationsUrl = () => {
+
+
+
+
+  return `/api/collaborations`
+}
+
+export const listCollaborations = async ( options?: Parameters<typeof customFetch>[1]): Promise<CollaborationList> => {
+
+  return customFetch<CollaborationList>(getListCollaborationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCollaborationsQueryKey = () => {
+    return [
+    `/api/collaborations`
+    ] as const;
+    }
+
+
+export const getListCollaborationsQueryOptions = <TData = Awaited<ReturnType<typeof listCollaborations>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCollaborationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCollaborations>>> = ({ signal }) => listCollaborations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCollaborationsQueryResult = NonNullable<Awaited<ReturnType<typeof listCollaborations>>>
+export type ListCollaborationsQueryError = ErrorType<unknown>
+
+
+export function useListCollaborations<TData = Awaited<ReturnType<typeof listCollaborations>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCollaborations>>,
+          TError,
+          Awaited<ReturnType<typeof listCollaborations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCollaborations<TData = Awaited<ReturnType<typeof listCollaborations>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCollaborations>>,
+          TError,
+          Awaited<ReturnType<typeof listCollaborations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCollaborations<TData = Awaited<ReturnType<typeof listCollaborations>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCollaborations<TData = Awaited<ReturnType<typeof listCollaborations>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCollaborations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCollaborationsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCollaborationUrl = () => {
+
+
+
+
+  return `/api/collaborations`
+}
+
+export const createCollaboration = async (collaborationInput: CollaborationInput, options?: Parameters<typeof customFetch>[1]): Promise<CollaborationRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CollaborationRequest>(getCreateCollaborationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(collaborationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCollaborationMutationKey = () => ['createCollaboration'] as const;
+
+export const getCreateCollaborationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCollaboration>>, TError,CreateCollaborationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCollaboration>>, TError,CreateCollaborationMutationVariables, TContext> => {
+
+const mutationKey = getCreateCollaborationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCollaboration>>, CreateCollaborationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCollaboration(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCollaborationMutationResult = NonNullable<Awaited<ReturnType<typeof createCollaboration>>>
+    export type CreateCollaborationMutationBody = BodyType<CollaborationInput>
+    export type CreateCollaborationMutationError = ErrorType<unknown>
+    export type CreateCollaborationMutationVariables = {data: BodyType<CollaborationInput>}
+
+    export const useCreateCollaboration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCollaboration>>, TError,CreateCollaborationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCollaboration>>,
+        TError,
+        CreateCollaborationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCollaborationMutationOptions(options), queryClient);
+    }
+
+export const getRespondCollaborationUrl = (id: string,) => {
+
+
+
+
+  return `/api/collaborations/${id}`
+}
+
+export const respondCollaboration = async (id: string,
+    collaborationResponseInput: CollaborationResponseInput, options?: Parameters<typeof customFetch>[1]): Promise<CollaborationRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<CollaborationRequest>(getRespondCollaborationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(collaborationResponseInput)
+  }
+);}
+
+
+
+
+
+export const getRespondCollaborationMutationKey = () => ['respondCollaboration'] as const;
+
+export const getRespondCollaborationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondCollaboration>>, TError,RespondCollaborationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof respondCollaboration>>, TError,RespondCollaborationMutationVariables, TContext> => {
+
+const mutationKey = getRespondCollaborationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondCollaboration>>, RespondCollaborationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  respondCollaboration(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondCollaborationMutationResult = NonNullable<Awaited<ReturnType<typeof respondCollaboration>>>
+    export type RespondCollaborationMutationBody = BodyType<CollaborationResponseInput>
+    export type RespondCollaborationMutationError = ErrorType<unknown>
+    export type RespondCollaborationMutationVariables = {id: string;data: BodyType<CollaborationResponseInput>}
+
+    export const useRespondCollaboration = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondCollaboration>>, TError,RespondCollaborationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof respondCollaboration>>,
+        TError,
+        RespondCollaborationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRespondCollaborationMutationOptions(options), queryClient);
     }
 

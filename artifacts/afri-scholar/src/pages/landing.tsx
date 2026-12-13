@@ -26,7 +26,7 @@ export default function Landing() {
         <div>
           <div className="rise"><DemoTag /></div>
           <h1 className="rise font-display mt-5 text-4xl md:text-6xl font-semibold leading-[1.05]" style={{ animationDelay: '80ms' }}>
-            Your scholastic productivity is a <em className="text-primary">visibility</em> the global audience is waiting for.
+            Your scholarly productivity is a <em className="text-primary">visibility</em> the global audience is waiting for.
           </h1>
           <p className="rise mt-6 max-w-xl text-lg text-muted-foreground" style={{ animationDelay: '160ms' }}>
             AfriScholar gives African theses a findable home and traces the journal articles and later theses that build on them — subject by subject, institution by institution.

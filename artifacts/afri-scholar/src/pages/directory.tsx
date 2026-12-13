@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'wouter';
-import { Show } from '@clerk/react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearch } from 'wouter';
+import { Show, useAuth } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useListResearchers, useListInstitutions, useListWorks,
@@ -37,28 +37,45 @@ export function Researchers() {
       <Filter v={f} set={setF} ph="Filter by name, institution or subject" />
       <div className="mt-6">{isLoading ? <Grid /> : isError ? <ErrorState onRetry={() => refetch()} /> : !list.length ? <Empty title="No researchers match" /> :
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((r, i) => (
-          <Link key={r.id} href={`/researchers/${r.id}`} className="rise lift block rounded-xl border bg-card p-5" style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-researcher-${r.id}`}>
-            <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-full bg-primary font-display text-lg text-primary-foreground">{initials(r.name)}</span>
-              <div className="min-w-0"><div className="font-display text-lg truncate">{r.name}</div><div className="text-xs text-muted-foreground truncate">{r.institution}</div></div></div>
+          <div key={r.id} className="rise lift block rounded-xl border bg-card p-5" style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-researcher-${r.id}`}>
+            <Link href={`/researchers/${r.id}`} className="flex items-center gap-3 group">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary font-display text-lg text-primary-foreground">{initials(r.name)}</span>
+              <div className="min-w-0"><div className="font-display text-lg truncate group-hover:text-primary transition-colors">{r.name}</div><div className="text-xs text-muted-foreground truncate">{r.institution}</div></div>
+            </Link>
             <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{r.bio}</p>
             <div className="mt-4 flex items-center justify-between"><div className="flex flex-wrap gap-1">{r.subjects.slice(0, 2).map(s => <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-[11px]">{s}</span>)}</div><span className="font-mono text-xs text-primary">{r.workCount} works</span></div>
-          </Link>))}</div>}</div>
+            <div className="mt-3 pt-3 border-t">
+              <Link href={`/researchers/${r.id}?collaborate=1`} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline" data-testid={`link-dir-collaborate-${r.id}`}>
+                <Handshake className="h-3.5 w-3.5" />Request for Collaboration
+              </Link>
+            </div>
+          </div>))}</div>}</div>
     </div>
   </>);
 }
 
 export function ResearcherDetail() {
   const { id = '' } = useParams<{ id: string }>();
+  const search = useSearch();
+  const { isSignedIn } = useAuth();
   const { data: rs, isLoading, isError, refetch } = useListResearchers();
   const works = useListWorks({ researcherId: id });
   const { data: me } = useMyProfile();
   const [collabOpen, setCollabOpen] = useState(false);
   const r = rs?.find(x => x.id === id);
+  const isSelf = me?.id === r?.id;
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    if (params.get('collaborate') === '1' && isSignedIn && r && !isSelf) {
+      setCollabOpen(true);
+    }
+  }, [search, isSignedIn, r, isSelf]);
+
   if (isLoading) return <div className="mx-auto max-w-7xl px-4 md:px-8 py-14"><Skeleton className="h-32 w-full rounded-2xl" /></div>;
   if (isError) return <div className="mx-auto max-w-3xl px-4 py-20"><ErrorState onRetry={() => refetch()} /></div>;
   if (!r) return <div className="mx-auto max-w-3xl px-4 py-20"><Empty title="Researcher not found"><Link href="/researchers" className="text-primary underline">All researchers</Link></Empty></div>;
   const cites = (works.data || []).reduce((a, w) => a + w.citationCount, 0);
-  const isSelf = me?.id === r.id;
   return (
     <div className="mx-auto max-w-7xl px-4 md:px-8 pt-8">
       <Link href="/researchers" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Researchers</Link>
@@ -93,13 +110,13 @@ export function ResearcherDetail() {
         </div>
       </div>
       <h2 className="font-display mt-14 text-3xl">Works</h2>
-      <div className="mt-5">{works.isLoading ? <CardSkeletons n={2} /> : !works.data?.length ? <Empty title="No works registered yet" /> : <div className="grid gap-4 md:grid-cols-2">{works.data.map((w, i) => <WorkCard key={w.id} w={w} i={i} />)}</div>}</div>
+      <div className="mt-5">{works.isLoading ? <CardSkeletons n={2} /> : !works.data?.length ? <Empty title="No works registered yet" /> : <div className="grid gap-4 md:grid-cols-2">{works.data.map((w, i) => <WorkCard key={w.id} w={w} i={i} hideCollaborate />)}</div>}</div>
       <CollaborationDialog open={collabOpen} onOpenChange={setCollabOpen} scholarName={r.name} scholarInstitution={r.institution} recipientId={r.id} />
     </div>
   );
 }
 
-function CollaborationDialog({
+export function CollaborationDialog({
   open, onOpenChange, scholarName, scholarInstitution, recipientId,
 }: {
   open: boolean; onOpenChange: (o: boolean) => void; scholarName: string; scholarInstitution: string; recipientId: string;
@@ -268,7 +285,14 @@ export function InstitutionDetail() {
         <aside className="space-y-6">
           <div className="rounded-2xl border bg-card p-5"><div className="font-mono text-xs uppercase tracking-widest text-chart-3 mb-4">Subjects here</div>{subjects.length ? <Bars data={subjects} /> : <p className="text-sm text-muted-foreground">None yet.</p>}</div>
           <div className="rounded-2xl border bg-card p-5"><div className="font-mono text-xs uppercase tracking-widest text-chart-3 mb-3">Researchers</div>
-            {people.length ? <ul className="space-y-2">{people.map(p => <li key={p.id}><Link href={`/researchers/${p.id}`} className="flex items-center gap-2 text-sm hover:text-primary"><span className="grid h-7 w-7 place-items-center rounded-full bg-secondary text-xs">{initials(p.name)}</span>{p.name}</Link></li>)}</ul> : <p className="text-sm text-muted-foreground">No profiles linked yet.</p>}</div>
+            {people.length ? <ul className="space-y-3">{people.map(p => (
+              <li key={p.id} className="space-y-1">
+                <Link href={`/researchers/${p.id}`} className="flex items-center gap-2 text-sm hover:text-primary"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-xs">{initials(p.name)}</span>{p.name}</Link>
+                <Link href={`/researchers/${p.id}?collaborate=1`} className="ml-9 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline" data-testid={`link-inst-collaborate-${p.id}`}>
+                  <Handshake className="h-3 w-3" />Request for Collaboration
+                </Link>
+              </li>
+            ))}</ul> : <p className="text-sm text-muted-foreground">No profiles linked yet.</p>}</div>
         </aside>
       </div>
     </div>

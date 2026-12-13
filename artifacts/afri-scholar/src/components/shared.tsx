@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { Show, useAuth, useClerk } from '@clerk/react';
 import { useGetProfile, getGetProfileQueryKey, type Work } from '@workspace/api-client-react';
-import { BookOpen, FlaskConical, Quote, Menu, X, LogOut, AlertTriangle, RotateCcw, ArrowUpRight } from 'lucide-react';
+import { BookOpen, FlaskConical, Quote, Menu, X, LogOut, AlertTriangle, RotateCcw, ArrowUpRight, Handshake } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
@@ -146,9 +146,9 @@ export function TypeMark({ type }: { type: string }) {
   );
 }
 
-export function WorkCard({ w, i = 0 }: { w: Work; i?: number }) {
+export function WorkCard({ w, i = 0, hideCollaborate = false }: { w: Work; i?: number; hideCollaborate?: boolean }) {
   return (
-    <Link href={`/works/${w.id}`} data-testid={`card-work-${w.id}`} style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
+    <div data-testid={`card-work-${w.id}`} style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}
       className="rise lift group relative block rounded-xl border bg-card p-5 overflow-hidden">
       <span className="absolute left-0 top-0 h-full w-1 bg-primary scale-y-0 origin-top transition-transform duration-300 group-hover:scale-y-100" />
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -157,14 +157,36 @@ export function WorkCard({ w, i = 0 }: { w: Work; i?: number }) {
         <span>·</span><span>{w.country}</span>
         {w.demo && <DemoTag className="ml-auto" />}
       </div>
-      <h3 className="font-display mt-3 text-xl leading-snug group-hover:text-primary transition-colors">{w.title}</h3>
-      <p className="mt-1 text-sm"><span className="font-medium">{w.author}</span> <span className="text-muted-foreground">— {w.institution}</span></p>
+      <h3 className="font-display mt-3 text-xl leading-snug">
+        <Link href={`/works/${w.id}`} className="group-hover:text-primary transition-colors">{w.title}</Link>
+      </h3>
+      <p className="mt-1 text-sm">
+        {w.researcherId ? (
+          <Link href={`/researchers/${w.researcherId}`} className="font-medium hover:text-primary hover:underline">{w.author}</Link>
+        ) : (
+          <span className="font-medium">{w.author}</span>
+        )}
+        <span className="text-muted-foreground"> — {w.institution}</span>
+      </p>
+      {w.researcherId && !hideCollaborate && (
+        <div className="mt-1">
+          <Link
+            href={`/researchers/${w.researcherId}?collaborate=1`}
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            data-testid={`link-work-collaborate-${w.id}`}
+          >
+            <Handshake className="h-3.5 w-3.5" />Request for Collaboration
+          </Link>
+        </div>
+      )}
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{w.abstract}</p>
       <div className="mt-4 flex items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">{w.subjects.slice(0, 3).map(s => <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-[11px]">{s}</span>)}</div>
-        <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-primary"><Quote className="h-3 w-3" />{w.citationCount} cited by <ArrowUpRight className="h-3 w-3 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0" /></span>
+        <Link href={`/works/${w.id}`} className="flex shrink-0 items-center gap-1 font-mono text-xs text-primary hover:underline">
+          <Quote className="h-3 w-3" />{w.citationCount} cited by <ArrowUpRight className="h-3 w-3 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
+        </Link>
       </div>
-    </Link>
+    </div>
   );
 }
 

@@ -5,12 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetWork, useListWorks, useRegisterCitation, getGetWorkQueryKey, getListWorksQueryKey, getGetInsightsQueryKey, getGetAdminQueryKey,
 } from '@workspace/api-client-react';
-import { ArrowLeft, ExternalLink, Quote, Building2, GraduationCap, Plus, Clock, CheckCircle2, XCircle, Link2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Quote, Building2, GraduationCap, Plus, Clock, CheckCircle2, XCircle, Link2, Handshake } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { DemoTag, SubjectChip, TypeMark, WorkCard, ErrorState, Empty, errMsg, errStatus } from '@/components/shared';
+import { DemoTag, SubjectChip, TypeMark, WorkCard, ErrorState, Empty, useMyProfile, errMsg, errStatus } from '@/components/shared';
+import { CollaborationDialog } from '@/pages/directory';
 
 const statusStyle = {
   pending: ['bg-accent/20 text-accent-foreground', Clock],
@@ -26,7 +27,9 @@ export function StatusPill({ status }: { status: string }) {
 export default function WorkDetail() {
   const { id = '' } = useParams<{ id: string }>();
   const { data, isLoading, isError, error, refetch } = useGetWork(id);
+  const { data: me } = useMyProfile();
   const [open, setOpen] = useState(false);
+  const [collabOpen, setCollabOpen] = useState(false);
 
   if (isLoading) return <div className="mx-auto max-w-7xl px-4 md:px-8 py-14 space-y-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-14 w-3/4" /><Skeleton className="h-40 w-full" /></div>;
   if (isError || !data) return <div className="mx-auto max-w-3xl px-4 py-20">{errStatus(error) === 404 ? <Empty title="This work isn't in the catalogue"><Link href="/discover" className="text-primary underline">Back to discovery</Link></Empty> : <ErrorState onRetry={() => refetch()} />}</div>;
@@ -103,7 +106,34 @@ export default function WorkDetail() {
           <div className="rounded-2xl border bg-card p-5 space-y-3 text-sm">
             <div className="font-mono text-xs uppercase tracking-widest text-chart-3">Explore connections</div>
             <Link href={`/institutions/${w.institutionId}`} className="flex items-center gap-2 hover:text-primary"><Building2 className="h-4 w-4" />More from {w.institution}</Link>
-            {w.researcherId && <Link href={`/researchers/${w.researcherId}`} className="flex items-center gap-2 hover:text-primary"><GraduationCap className="h-4 w-4" />{w.author}'s profile</Link>}
+            {w.researcherId && (
+              <div className="space-y-2">
+                <Link href={`/researchers/${w.researcherId}`} className="flex items-center gap-2 hover:text-primary"><GraduationCap className="h-4 w-4" />{w.author}'s profile</Link>
+                {me?.id !== w.researcherId && (
+                  <>
+                    <Show when="signed-in">
+                      <button
+                        type="button"
+                        onClick={() => setCollabOpen(true)}
+                        className="flex items-center gap-2 pl-6 text-xs font-medium text-primary hover:underline"
+                        data-testid="button-work-request-collaboration"
+                      >
+                        <Handshake className="h-3.5 w-3.5" />Request for Collaboration
+                      </button>
+                    </Show>
+                    <Show when="signed-out">
+                      <Link
+                        href="/sign-in"
+                        className="flex items-center gap-2 pl-6 text-xs font-medium text-primary hover:underline"
+                        data-testid="link-work-signin-collaborate"
+                      >
+                        <Handshake className="h-3.5 w-3.5" />Request for Collaboration
+                      </Link>
+                    </Show>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </aside>
       </div>
@@ -115,6 +145,15 @@ export default function WorkDetail() {
         </section>
       )}
       <CitationDialog open={open} onOpenChange={setOpen} citedId={w.id} />
+      {w.researcherId && (
+        <CollaborationDialog
+          open={collabOpen}
+          onOpenChange={setCollabOpen}
+          scholarName={w.author}
+          scholarInstitution={w.institution}
+          recipientId={w.researcherId}
+        />
+      )}
     </div>
   );
 }

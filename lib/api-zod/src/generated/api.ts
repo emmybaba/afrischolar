@@ -30,6 +30,13 @@ export const listWorksResponseOneAbstractMax = 10000;
 
 export const listWorksResponseOneAuthorMin = 2;
 
+export const listWorksResponseOneInstitutionNameMin = 2;
+export const listWorksResponseOneInstitutionNameMax = 200;
+
+export const listWorksResponseOneInstitutionCountryMax = 100;
+
+export const listWorksResponseOneInstitutionCityMax = 100;
+
 export const listWorksResponseOneYearMin = 1900;
 export const listWorksResponseOneYearMax = 2027;
 
@@ -42,6 +49,9 @@ export const ListWorksResponseItem = zod.object({
   "abstract": zod.string().min(listWorksResponseOneAbstractMin).max(listWorksResponseOneAbstractMax),
   "author": zod.string().min(listWorksResponseOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(listWorksResponseOneInstitutionNameMin).max(listWorksResponseOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(listWorksResponseOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(listWorksResponseOneInstitutionCityMax).optional(),
   "year": zod.int().min(listWorksResponseOneYearMin).max(listWorksResponseOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -51,6 +61,7 @@ export const ListWorksResponseItem = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),
@@ -68,6 +79,13 @@ export const registerWorkBodyAbstractMax = 10000;
 
 export const registerWorkBodyAuthorMin = 2;
 
+export const registerWorkBodyInstitutionNameMin = 2;
+export const registerWorkBodyInstitutionNameMax = 200;
+
+export const registerWorkBodyInstitutionCountryMax = 100;
+
+export const registerWorkBodyInstitutionCityMax = 100;
+
 export const registerWorkBodyYearMin = 1900;
 export const registerWorkBodyYearMax = 2027;
 
@@ -79,7 +97,10 @@ export const RegisterWorkBody = zod.object({
   "type": zod.enum(['thesis', 'journal']),
   "abstract": zod.string().min(registerWorkBodyAbstractMin).max(registerWorkBodyAbstractMax),
   "author": zod.string().min(registerWorkBodyAuthorMin),
-  "institutionId": zod.string(),
+  "institutionId": zod.string().optional(),
+  "institutionName": zod.string().min(registerWorkBodyInstitutionNameMin).max(registerWorkBodyInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(registerWorkBodyInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(registerWorkBodyInstitutionCityMax).optional(),
   "year": zod.int().min(registerWorkBodyYearMin).max(registerWorkBodyYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -96,6 +117,13 @@ export const registerWorkResponseOneAbstractMax = 10000;
 
 export const registerWorkResponseOneAuthorMin = 2;
 
+export const registerWorkResponseOneInstitutionNameMin = 2;
+export const registerWorkResponseOneInstitutionNameMax = 200;
+
+export const registerWorkResponseOneInstitutionCountryMax = 100;
+
+export const registerWorkResponseOneInstitutionCityMax = 100;
+
 export const registerWorkResponseOneYearMin = 1900;
 export const registerWorkResponseOneYearMax = 2027;
 
@@ -108,6 +136,9 @@ export const RegisterWorkResponse = zod.object({
   "abstract": zod.string().min(registerWorkResponseOneAbstractMin).max(registerWorkResponseOneAbstractMax),
   "author": zod.string().min(registerWorkResponseOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(registerWorkResponseOneInstitutionNameMin).max(registerWorkResponseOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(registerWorkResponseOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(registerWorkResponseOneInstitutionCityMax).optional(),
   "year": zod.int().min(registerWorkResponseOneYearMin).max(registerWorkResponseOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -117,6 +148,7 @@ export const RegisterWorkResponse = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),
@@ -137,6 +169,13 @@ export const getWorkResponseWorkOneAbstractMax = 10000;
 
 export const getWorkResponseWorkOneAuthorMin = 2;
 
+export const getWorkResponseWorkOneInstitutionNameMin = 2;
+export const getWorkResponseWorkOneInstitutionNameMax = 200;
+
+export const getWorkResponseWorkOneInstitutionCountryMax = 100;
+
+export const getWorkResponseWorkOneInstitutionCityMax = 100;
+
 export const getWorkResponseWorkOneYearMin = 1900;
 export const getWorkResponseWorkOneYearMax = 2027;
 
@@ -149,6 +188,13 @@ export const getWorkResponseCitingWorksItemOneAbstractMax = 10000;
 
 export const getWorkResponseCitingWorksItemOneAuthorMin = 2;
 
+export const getWorkResponseCitingWorksItemOneInstitutionNameMin = 2;
+export const getWorkResponseCitingWorksItemOneInstitutionNameMax = 200;
+
+export const getWorkResponseCitingWorksItemOneInstitutionCountryMax = 100;
+
+export const getWorkResponseCitingWorksItemOneInstitutionCityMax = 100;
+
 export const getWorkResponseCitingWorksItemOneYearMin = 1900;
 export const getWorkResponseCitingWorksItemOneYearMax = 2027;
 
@@ -160,6 +206,13 @@ export const getWorkResponseRelatedWorksItemOneAbstractMin = 20;
 export const getWorkResponseRelatedWorksItemOneAbstractMax = 10000;
 
 export const getWorkResponseRelatedWorksItemOneAuthorMin = 2;
+
+export const getWorkResponseRelatedWorksItemOneInstitutionNameMin = 2;
+export const getWorkResponseRelatedWorksItemOneInstitutionNameMax = 200;
+
+export const getWorkResponseRelatedWorksItemOneInstitutionCountryMax = 100;
+
+export const getWorkResponseRelatedWorksItemOneInstitutionCityMax = 100;
 
 export const getWorkResponseRelatedWorksItemOneYearMin = 1900;
 export const getWorkResponseRelatedWorksItemOneYearMax = 2027;
@@ -177,6 +230,9 @@ export const GetWorkResponse = zod.object({
   "abstract": zod.string().min(getWorkResponseWorkOneAbstractMin).max(getWorkResponseWorkOneAbstractMax),
   "author": zod.string().min(getWorkResponseWorkOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(getWorkResponseWorkOneInstitutionNameMin).max(getWorkResponseWorkOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(getWorkResponseWorkOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(getWorkResponseWorkOneInstitutionCityMax).optional(),
   "year": zod.int().min(getWorkResponseWorkOneYearMin).max(getWorkResponseWorkOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -186,6 +242,7 @@ export const GetWorkResponse = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),
@@ -198,6 +255,9 @@ export const GetWorkResponse = zod.object({
   "abstract": zod.string().min(getWorkResponseCitingWorksItemOneAbstractMin).max(getWorkResponseCitingWorksItemOneAbstractMax),
   "author": zod.string().min(getWorkResponseCitingWorksItemOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(getWorkResponseCitingWorksItemOneInstitutionNameMin).max(getWorkResponseCitingWorksItemOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(getWorkResponseCitingWorksItemOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(getWorkResponseCitingWorksItemOneInstitutionCityMax).optional(),
   "year": zod.int().min(getWorkResponseCitingWorksItemOneYearMin).max(getWorkResponseCitingWorksItemOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -207,6 +267,7 @@ export const GetWorkResponse = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),
@@ -219,6 +280,9 @@ export const GetWorkResponse = zod.object({
   "abstract": zod.string().min(getWorkResponseRelatedWorksItemOneAbstractMin).max(getWorkResponseRelatedWorksItemOneAbstractMax),
   "author": zod.string().min(getWorkResponseRelatedWorksItemOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(getWorkResponseRelatedWorksItemOneInstitutionNameMin).max(getWorkResponseRelatedWorksItemOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(getWorkResponseRelatedWorksItemOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(getWorkResponseRelatedWorksItemOneInstitutionCityMax).optional(),
   "year": zod.int().min(getWorkResponseRelatedWorksItemOneYearMin).max(getWorkResponseRelatedWorksItemOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -228,6 +292,7 @@ export const GetWorkResponse = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),
@@ -384,6 +449,13 @@ export const getAdminResponseWorksItemOneAbstractMax = 10000;
 
 export const getAdminResponseWorksItemOneAuthorMin = 2;
 
+export const getAdminResponseWorksItemOneInstitutionNameMin = 2;
+export const getAdminResponseWorksItemOneInstitutionNameMax = 200;
+
+export const getAdminResponseWorksItemOneInstitutionCountryMax = 100;
+
+export const getAdminResponseWorksItemOneInstitutionCityMax = 100;
+
 export const getAdminResponseWorksItemOneYearMin = 1900;
 export const getAdminResponseWorksItemOneYearMax = 2027;
 
@@ -407,6 +479,9 @@ export const GetAdminResponse = zod.object({
   "abstract": zod.string().min(getAdminResponseWorksItemOneAbstractMin).max(getAdminResponseWorksItemOneAbstractMax),
   "author": zod.string().min(getAdminResponseWorksItemOneAuthorMin),
   "institutionId": zod.string(),
+  "institutionName": zod.string().min(getAdminResponseWorksItemOneInstitutionNameMin).max(getAdminResponseWorksItemOneInstitutionNameMax).optional(),
+  "institutionCountry": zod.string().max(getAdminResponseWorksItemOneInstitutionCountryMax).optional(),
+  "institutionCity": zod.string().max(getAdminResponseWorksItemOneInstitutionCityMax).optional(),
   "year": zod.int().min(getAdminResponseWorksItemOneYearMin).max(getAdminResponseWorksItemOneYearMax),
   "subjects": zod.array(zod.string()).min(1),
   "doi": zod.string().optional(),
@@ -416,6 +491,7 @@ export const GetAdminResponse = zod.object({
 }).and(zod.object({
   "id": zod.string(),
   "researcherId": zod.string(),
+  "institutionId": zod.string(),
   "institution": zod.string(),
   "country": zod.string(),
   "citationCount": zod.int(),

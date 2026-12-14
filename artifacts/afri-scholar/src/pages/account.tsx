@@ -38,19 +38,32 @@ export function Register() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [, nav] = useLocation();
-  const [f, setF] = useState({ title: '', type: 'thesis' as WorkInputType, abstract: '', author: '', institutionId: '', year: String(new Date().getFullYear()), doi: '', repositoryUrl: '', degree: '', journal: '' });
+  const [f, setF] = useState({ title: '', type: 'thesis' as WorkInputType, abstract: '', author: '', institutionName: '', institutionCountry: '', institutionCity: '', year: String(new Date().getFullYear()), doi: '', repositoryUrl: '', degree: '', journal: '' });
   const [subjects, setSubjects] = useState<string[]>([]);
   const [tried, setTried] = useState(false);
   const { data: me } = useMyProfile();
   const seeded = useRef(false);
-  useEffect(() => { if (me && !seeded.current) { seeded.current = true; setF(p => ({ ...p, author: p.author || me.name, institutionId: p.institutionId || me.institutionId })); } }, [me]);
+  useEffect(() => {
+    if (me && !seeded.current) {
+      const matchedInst = insts?.find(i => i.id === me.institutionId);
+      if (me.institutionId && !insts) return;
+      seeded.current = true;
+      setF(p => ({
+        ...p,
+        author: p.author || me.name,
+        institutionName: p.institutionName || matchedInst?.name || '',
+        institutionCountry: p.institutionCountry || matchedInst?.country || '',
+        institutionCity: p.institutionCity || matchedInst?.city || '',
+      }));
+    }
+  }, [me, insts]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(p => ({ ...p, [k]: e.target.value }));
   const y = Number(f.year);
   const errs: Record<string, string> = {};
   if (f.title.trim().length < 5) errs.title = 'At least 5 characters';
   if (f.abstract.trim().length < 20) errs.abstract = 'At least 20 characters';
   if (f.author.trim().length < 2) errs.author = 'Required';
-  if (!f.institutionId) errs.institutionId = 'Choose an institution';
+  if (f.institutionName.trim().length < 2) errs.institutionName = 'Enter an institution name';
   if (!Number.isInteger(y) || y < 1900 || y > 2027) errs.year = 'Between 1900 and 2027';
   if (!subjects.length) errs.subjects = 'Add at least one subject';
   const e = (k: string) => (tried ? errs[k] : undefined);
@@ -58,7 +71,7 @@ export function Register() {
     ev.preventDefault(); setTried(true);
     if (Object.keys(errs).length) return;
     const opt = (s: string) => (s.trim() ? s.trim() : undefined);
-    m.mutate({ data: { title: f.title.trim(), type: f.type, abstract: f.abstract.trim(), author: f.author.trim(), institutionId: f.institutionId, year: y, subjects, doi: opt(f.doi), repositoryUrl: opt(f.repositoryUrl), degree: f.type === 'thesis' ? opt(f.degree) : undefined, journal: f.type === 'journal' ? opt(f.journal) : undefined } }, {
+    m.mutate({ data: { title: f.title.trim(), type: f.type, abstract: f.abstract.trim(), author: f.author.trim(), institutionName: f.institutionName.trim(), institutionCountry: opt(f.institutionCountry), institutionCity: opt(f.institutionCity), year: y, subjects, doi: opt(f.doi), repositoryUrl: opt(f.repositoryUrl), degree: f.type === 'thesis' ? opt(f.degree) : undefined, journal: f.type === 'journal' ? opt(f.journal) : undefined } }, {
       onSuccess: w => {
         [getListWorksQueryKey(), getGetInsightsQueryKey(), getListInstitutionsQueryKey(), getListResearchersQueryKey(), getGetAdminQueryKey()].forEach(k => qc.invalidateQueries({ queryKey: k }));
         toast({ title: 'Work registered', description: w.title });
@@ -79,9 +92,14 @@ export function Register() {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Author" err={e('author')}><input className={inp} value={f.author} onChange={set('author')} data-testid="input-author" /></Field>
           <Field label="Year" err={e('year')}><input type="number" className={inp} value={f.year} onChange={set('year')} data-testid="input-year" /></Field>
-          <Field label="Institution" err={e('institutionId')}><select className={inp} value={f.institutionId} onChange={set('institutionId')} data-testid="select-institution"><option value="">Choose…</option>{insts?.map(i => <option key={i.id} value={i.id}>{i.name} — {i.country}</option>)}</select></Field>
+          <Field label="Institution" err={e('institutionName')} hint="Type any university or research centre; new institutions are added to the catalogue automatically.">
+            <input className={inp} list="institutions-list" value={f.institutionName} onChange={set('institutionName')} placeholder="e.g. University of Lagos" data-testid="input-institution" />
+            <datalist id="institutions-list">{insts?.map(i => <option key={i.id} value={i.name} />)}</datalist>
+          </Field>
           {f.type === 'thesis' ? <Field label="Degree" hint="e.g. PhD, MPhil, MSc"><input className={inp} value={f.degree} onChange={set('degree')} data-testid="input-degree" /></Field>
             : <Field label="Journal"><input className={inp} value={f.journal} onChange={set('journal')} data-testid="input-journal" /></Field>}
+          <Field label="Institution country" hint="Optional, e.g. Nigeria"><input className={inp} value={f.institutionCountry} onChange={set('institutionCountry')} placeholder="e.g. Nigeria" data-testid="input-institution-country" /></Field>
+          <Field label="Institution city" hint="Optional, e.g. Lagos"><input className={inp} value={f.institutionCity} onChange={set('institutionCity')} placeholder="e.g. Lagos" data-testid="input-institution-city" /></Field>
           <Field label="DOI" hint="Optional"><input className={inp} value={f.doi} onChange={set('doi')} placeholder="10.xxxx/…" data-testid="input-doi" /></Field>
           <Field label="Repository URL" hint="Optional"><input className={inp} value={f.repositoryUrl} onChange={set('repositoryUrl')} placeholder="https://" data-testid="input-repository" /></Field>
         </div>

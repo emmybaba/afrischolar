@@ -9,6 +9,7 @@ import type { WorkInput } from './workInput';
 export type Work = WorkInput & {
   id: string;
   researcherId: string;
+  institutionId: string;
   institution: string;
   country: string;
   citationCount: number;

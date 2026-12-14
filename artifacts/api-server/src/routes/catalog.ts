@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { randomUUID } from "node:crypto";
 import { db, worksTable, researchersTable, institutionsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import {
   ListWorksQueryParams, ListWorksResponse, RegisterWorkBody, RegisterWorkResponse,
   GetWorkParams, GetWorkResponse, ListInstitutionsResponse, ListResearchersResponse, GetInsightsResponse,
@@ -57,12 +57,54 @@ router.post("/works", requireUser, async (req,res): Promise<void> => {
     try {if (!["https:","http:"].includes(new URL(input.repositoryUrl).protocol)) throw new Error();}
     catch {res.status(400).json({error:"Repository URL must be a valid http or https address."}); return;}
   }
-  const [institution] = await db.select().from(institutionsTable).where(eq(institutionsTable.id,input.institutionId));
-  if (!institution) {res.status(400).json({error:"Choose an existing institution."}); return;}
+  const { institutionId: rawInstitutionId, institutionName, institutionCountry, institutionCity, ...workFields } = input;
+  const trimmedName = institutionName?.trim() || "";
+  let resolvedInstitutionId = rawInstitutionId?.trim() || "";
+
+  if (trimmedName) {
+    const [existing] = await db
+      .select()
+      .from(institutionsTable)
+      .where(sql`lower(${institutionsTable.name}) = ${trimmedName.toLowerCase()}`);
+    if (existing) {
+      resolvedInstitutionId = existing.id;
+    } else {
+      const baseSlug = trimmedName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60) || "institution";
+      const [slugTaken] = await db
+        .select()
+        .from(institutionsTable)
+        .where(eq(institutionsTable.id, baseSlug));
+      resolvedInstitutionId = slugTaken ? `${baseSlug}-${randomUUID().slice(0, 6)}` : baseSlug;
+      await db.insert(institutionsTable).values({
+        id: resolvedInstitutionId,
+        name: trimmedName,
+        country: institutionCountry?.trim() || "Not specified",
+        city: institutionCity?.trim() || "",
+        description: "",
+        website: "",
+      });
+    }
+  } else if (resolvedInstitutionId) {
+    const [institution] = await db.select().from(institutionsTable).where(eq(institutionsTable.id, resolvedInstitutionId));
+    if (!institution) {res.status(400).json({error:"Institution not found."}); return;}
+  } else {
+    res.status(400).json({error:"Please enter an institution name."}); return;
+  }
+
   const userId = getAuth(req).userId!;
-  await db.insert(researchersTable).values({id:userId,name:input.author,institutionId:input.institutionId}).onConflictDoNothing();
+  await db.insert(researchersTable).values({id:userId,name:input.author,institutionId:resolvedInstitutionId}).onConflictDoNothing();
   const id = randomUUID();
-  await db.insert(worksTable).values({...input,id,researcherId:userId,subjects:input.subjects.map(s=>s.trim()).filter(Boolean)});
+  await db.insert(worksTable).values({
+    ...workFields,
+    institutionId: resolvedInstitutionId,
+    id,
+    researcherId: userId,
+    subjects: input.subjects.map(s=>s.trim()).filter(Boolean),
+  });
   const data = await catalog();
   res.status(201).json(RegisterWorkResponse.parse(data.works.find(w=>w.id===id)));
 });

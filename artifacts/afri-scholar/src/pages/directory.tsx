@@ -246,7 +246,7 @@ export function Institutions() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((r, i) => (
           <Link key={r.id} href={`/institutions/${r.id}`} className="rise lift group block overflow-hidden rounded-xl border bg-card" style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-institution-${r.id}`}>
             <div className="adire-band h-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
-            <div className="p-5"><div className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{r.city}, {r.country}</div>
+            <div className="p-5"><div className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{[r.city, r.country].filter(Boolean).join(', ')}</div>
               <div className="font-display mt-2 text-xl leading-snug">{r.name}</div>
               <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.description}</p>
               <div className="mt-4 font-mono text-xs text-primary">{r.workCount} works</div></div>
@@ -274,7 +274,7 @@ export function InstitutionDetail() {
     <div className="mx-auto max-w-7xl px-4 md:px-8 pt-8">
       <Link href="/institutions" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4" />Institutions</Link>
       <div className="rise adire-dots mt-6 rounded-3xl bg-primary p-8 md:p-12 text-primary-foreground">
-        <div className="flex items-center gap-1 text-sm opacity-80"><MapPin className="h-4 w-4" />{inst.city}, {inst.country}</div>
+        <div className="flex items-center gap-1 text-sm opacity-80"><MapPin className="h-4 w-4" />{[inst.city, inst.country].filter(Boolean).join(', ')}</div>
         <h1 className="font-display mt-2 text-4xl md:text-6xl font-semibold" data-testid="text-institution-name">{inst.name}</h1>
         <p className="mt-4 max-w-2xl opacity-85">{inst.description}</p>
         {inst.website && <a href={inst.website} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground" data-testid="link-website">Website <ExternalLink className="h-3.5 w-3.5" /></a>}

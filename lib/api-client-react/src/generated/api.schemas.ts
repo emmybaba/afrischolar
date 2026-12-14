@@ -30,7 +30,16 @@ export interface WorkInput {
   abstract: string;
   /** @minLength 2 */
   author: string;
-  institutionId: string;
+  institutionId?: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  institutionName?: string;
+  /** @maxLength 100 */
+  institutionCountry?: string;
+  /** @maxLength 100 */
+  institutionCity?: string;
   /**
      * @minimum 1900
      * @maximum 2027
@@ -47,6 +56,7 @@ export interface WorkInput {
 export type Work = WorkInput & {
   id: string;
   researcherId: string;
+  institutionId: string;
   institution: string;
   country: string;
   citationCount: number;

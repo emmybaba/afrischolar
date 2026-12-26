@@ -181,6 +181,41 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/CollaborationRequest"}
+  /manuscripts/generate:
+    post:
+      operationId: generateManuscript
+      summary: Convert thesis or dissertation text into a journal manuscript draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ManuscriptGenerationInput"}
+      responses:
+        "200":
+          description: Generated manuscript draft
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ManuscriptDraft"}
+        "400":
+          description: Invalid manuscript generation input
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "502":
+          description: Manuscript generation service failed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "503":
+          description: AI integration is not configured
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
 components:
   schemas:
     HealthStatus:
@@ -334,6 +369,33 @@ components:
       required: [status]
       properties:
         status: {type: string, enum: [accepted, declined]}
+    ManuscriptGenerationInput:
+      type: object
+      required: [sourceTitle, sourceText, targetPages, journalStyle, discipline, journalName, additionalInstructions]
+      properties:
+        sourceTitle: {type: string, maxLength: 300}
+        sourceText: {type: string, minLength: 100, maxLength: 100000}
+        targetPages: {type: integer, minimum: 1, maximum: 12}
+        journalStyle: {type: string, enum: [IMRaD, "Narrative review", "Case study", "Custom"]}
+        discipline: {type: string, maxLength: 200}
+        journalName: {type: string, maxLength: 300}
+        additionalInstructions: {type: string, maxLength: 2000}
+    ManuscriptDraft:
+      type: object
+      required: [title, abstract, keywords, manuscript, wordCount, estimatedPages, editorialNotes]
+      properties:
+        title: {type: string}
+        abstract: {type: string}
+        keywords: {type: array, items: {type: string}}
+        manuscript: {type: string}
+        wordCount: {type: integer}
+        estimatedPages: {type: integer}
+        editorialNotes: {type: array, items: {type: string}}
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
     CollaborationRequest:
       type: object
       required: [id, recipientId, recipientName, recipientInstitution, requesterId, requesterName, requesterEmail, requesterInstitution, topic, collaborationType, message, status, createdAt]

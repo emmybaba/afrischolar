@@ -14,6 +14,7 @@ import WorkDetail from '@/pages/work-detail';
 import Insights from '@/pages/insights';
 import { Researchers, ResearcherDetail, Institutions, InstitutionDetail } from '@/pages/directory';
 import { Register, Profile, Admin } from '@/pages/account';
+import ManuscriptStudio from '@/pages/manuscript-studio';
 import { Shell, RequireAuth, Logo, DemoTag } from '@/components/shared';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
@@ -143,6 +144,7 @@ const P = {
   Discover: inShell(Discover), WorkDetail: inShell(WorkDetail), Researchers: inShell(Researchers), ResearcherDetail: inShell(ResearcherDetail),
   Institutions: inShell(Institutions), InstitutionDetail: inShell(InstitutionDetail), Insights: inShell(Insights),
   Register: inShell(Register, true), Profile: inShell(Profile, true), Admin: inShell(Admin, true),
+  ManuscriptStudio: inShell(ManuscriptStudio, true),
 };
 
 function Router() {
@@ -163,6 +165,7 @@ function Router() {
         <Route path="/register" component={P.Register} />
         <Route path="/profile" component={P.Profile} />
         <Route path="/admin" component={P.Admin} />
+        <Route path="/manuscript-studio" component={P.ManuscriptStudio} />
         <Route component={NotFoundPage} />
       </Switch>
     </ErrorBoundary>

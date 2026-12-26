@@ -28,6 +28,7 @@ const NAV = [
   ['/institutions', 'Institutions'],
   ['/insights', 'Insights'],
   ['/register', 'Register a work'],
+  ['/manuscript-studio', 'Manuscript Studio'],
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {

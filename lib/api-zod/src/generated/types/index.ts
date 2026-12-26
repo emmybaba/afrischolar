@@ -6,6 +6,7 @@
  */
 
 export * from './admin';
+export * from './apiError';
 export * from './citation';
 export * from './citationInput';
 export * from './citationStatus';
@@ -20,6 +21,9 @@ export * from './healthStatus';
 export * from './insights';
 export * from './institution';
 export * from './listWorksParams';
+export * from './manuscriptDraft';
+export * from './manuscriptGenerationInput';
+export * from './manuscriptGenerationInputJournalStyle';
 export * from './metric';
 export * from './profile';
 export * from './profileInput';

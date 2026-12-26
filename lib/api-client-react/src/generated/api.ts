@@ -25,6 +25,7 @@ import type {
 
 import type {
   Admin,
+  ApiError,
   Citation,
   CitationInput,
   CollaborationInput,
@@ -35,6 +36,8 @@ import type {
   Insights,
   Institution,
   ListWorksParams,
+  ManuscriptDraft,
+  ManuscriptGenerationInput,
   Profile,
   ProfileInput,
   Researcher,
@@ -1425,5 +1428,93 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRespondCollaborationMutationOptions(options), queryClient);
+    }
+
+export const getGenerateManuscriptUrl = () => {
+
+
+
+
+  return `/api/manuscripts/generate`
+}
+
+/**
+ * @summary Convert thesis or dissertation text into a journal manuscript draft
+ */
+export const generateManuscript = async (manuscriptGenerationInput: ManuscriptGenerationInput, options?: Parameters<typeof customFetch>[1]): Promise<ManuscriptDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManuscriptDraft>(getGenerateManuscriptUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(manuscriptGenerationInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateManuscriptMutationKey = () => ['generateManuscript'] as const;
+
+export const getGenerateManuscriptMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateManuscript>>, TError,GenerateManuscriptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateManuscript>>, TError,GenerateManuscriptMutationVariables, TContext> => {
+
+const mutationKey = getGenerateManuscriptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateManuscript>>, GenerateManuscriptMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateManuscript(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateManuscriptMutationResult = NonNullable<Awaited<ReturnType<typeof generateManuscript>>>
+    export type GenerateManuscriptMutationBody = BodyType<ManuscriptGenerationInput>
+    export type GenerateManuscriptMutationError = ErrorType<ApiError>
+    export type GenerateManuscriptMutationVariables = {data: BodyType<ManuscriptGenerationInput>}
+
+    /**
+ * @summary Convert thesis or dissertation text into a journal manuscript draft
+ */
+export const useGenerateManuscript = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateManuscript>>, TError,GenerateManuscriptMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generateManuscript>>,
+        TError,
+        GenerateManuscriptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateManuscriptMutationOptions(options), queryClient);
     }
 

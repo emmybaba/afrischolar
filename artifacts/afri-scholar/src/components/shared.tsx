@@ -36,7 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { signOut } = useClerk();
   const { data: profile } = useMyProfile();
-  const links = [...NAV, ...(profile?.role === 'admin' ? ([['/admin', 'Review desk']] as const) : [])];
+  const links: ReadonlyArray<readonly [string, string]> = [...NAV, ...(profile?.role === 'admin' ? ([['/admin', 'Review desk']] as const) : [])];
   const active = (h: string) => loc === h || loc.startsWith(h + '/');
   return (
     <div className="min-h-[100dvh] flex flex-col">
@@ -83,20 +83,31 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </header>
       <main className="flex-1">{children}</main>
-      <Footer />
+      <Footer links={links} />
     </div>
   );
 }
 
-export function Footer() {
+export function Footer({ links }: { links: ReadonlyArray<readonly [string, string]> }) {
   return (
     <footer className="mt-24 border-t bg-sidebar">
-      <div className="mx-auto max-w-7xl px-4 md:px-8 py-10 flex flex-col md:flex-row gap-6 md:items-end justify-between">
+      <div className="mx-auto max-w-7xl px-4 md:px-8 py-10 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="max-w-md">
           <Logo />
           <p className="mt-3 text-sm text-muted-foreground">A discovery home for African scholars and the scholarship they inspire.</p>
+          <p className="mt-5 font-mono text-xs text-muted-foreground">Citations are reviewed by people, one at a time.</p>
         </div>
-        <div className="font-mono text-xs text-muted-foreground">Citations are reviewed by people, one at a time.</div>
+        <Show when="signed-in">
+          <nav aria-label="Footer navigation" className="md:justify-self-end md:w-full md:max-w-2xl">
+            <h2 className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">AfriScholar navigation</h2>
+            <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3">
+              {links.map(([href, label]) => (
+                <Link key={href} href={href} data-testid={`link-footer-${href.slice(1)}`} className="text-sm text-muted-foreground transition-colors hover:text-primary hover:underline">{label}</Link>
+              ))}
+              <Link href="/profile" data-testid="link-footer-profile" className="text-sm text-muted-foreground transition-colors hover:text-primary hover:underline">My profile</Link>
+            </div>
+          </nav>
+        </Show>
       </div>
     </footer>
   );

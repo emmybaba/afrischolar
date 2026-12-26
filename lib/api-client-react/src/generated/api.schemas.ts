@@ -219,6 +219,52 @@ export interface CollaborationResponseInput {
   status: CollaborationResponseInputStatus;
 }
 
+export type ManuscriptGenerationInputJournalStyle = typeof ManuscriptGenerationInputJournalStyle[keyof typeof ManuscriptGenerationInputJournalStyle];
+
+
+export const ManuscriptGenerationInputJournalStyle = {
+  IMRaD: 'IMRaD',
+  Narrative_review: 'Narrative review',
+  Case_study: 'Case study',
+  Custom: 'Custom',
+} as const;
+
+export interface ManuscriptGenerationInput {
+  /** @maxLength 300 */
+  sourceTitle: string;
+  /**
+     * @minLength 100
+     * @maxLength 100000
+     */
+  sourceText: string;
+  /**
+     * @minimum 1
+     * @maximum 12
+     */
+  targetPages: number;
+  journalStyle: ManuscriptGenerationInputJournalStyle;
+  /** @maxLength 200 */
+  discipline: string;
+  /** @maxLength 300 */
+  journalName: string;
+  /** @maxLength 2000 */
+  additionalInstructions: string;
+}
+
+export interface ManuscriptDraft {
+  title: string;
+  abstract: string;
+  keywords: string[];
+  manuscript: string;
+  wordCount: number;
+  estimatedPages: number;
+  editorialNotes: string[];
+}
+
+export interface ApiError {
+  error: string;
+}
+
 export type CollaborationRequestStatus = typeof CollaborationRequestStatus[keyof typeof CollaborationRequestStatus];
 
 

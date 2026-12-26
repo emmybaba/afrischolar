@@ -8,6 +8,8 @@ import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
 
 const app: Express = express();
+const defaultJsonParser = express.json({ limit: "100kb" });
+const manuscriptJsonParser = express.json({ limit: "1mb" });
 
 app.use(
   pinoHttp({
@@ -30,7 +32,12 @@ app.use(
 );
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(cors({ credentials: true, origin: true }));
-app.use(express.json({ limit: "100kb" }));
+app.use((req, res, next) => {
+  const parser = req.method === "POST" && req.path === "/api/manuscripts/generate"
+    ? manuscriptJsonParser
+    : defaultJsonParser;
+  parser(req, res, next);
+});
 app.use(express.urlencoded({ extended: true }));
 app.use(clerkMiddleware((req) => ({
   publishableKey: publishableKeyFromHost(getClerkProxyHost(req) ?? "", process.env.CLERK_PUBLISHABLE_KEY),

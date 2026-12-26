@@ -622,3 +622,42 @@ export const RespondCollaborationResponse = zod.object({
 })
 
 
+/**
+ * @summary Convert thesis or dissertation text into a journal manuscript draft
+ */
+export const generateManuscriptBodySourceTitleMax = 300;
+
+export const generateManuscriptBodySourceTextMin = 100;
+export const generateManuscriptBodySourceTextMax = 100000;
+
+export const generateManuscriptBodyTargetPagesMax = 12;
+
+export const generateManuscriptBodyDisciplineMax = 200;
+
+export const generateManuscriptBodyJournalNameMax = 300;
+
+export const generateManuscriptBodyAdditionalInstructionsMax = 2000;
+
+
+
+export const GenerateManuscriptBody = zod.object({
+  "sourceTitle": zod.string().max(generateManuscriptBodySourceTitleMax),
+  "sourceText": zod.string().min(generateManuscriptBodySourceTextMin).max(generateManuscriptBodySourceTextMax),
+  "targetPages": zod.int().min(1).max(generateManuscriptBodyTargetPagesMax),
+  "journalStyle": zod.enum(['IMRaD', 'Narrative review', 'Case study', 'Custom']),
+  "discipline": zod.string().max(generateManuscriptBodyDisciplineMax),
+  "journalName": zod.string().max(generateManuscriptBodyJournalNameMax),
+  "additionalInstructions": zod.string().max(generateManuscriptBodyAdditionalInstructionsMax)
+})
+
+export const GenerateManuscriptResponse = zod.object({
+  "title": zod.string(),
+  "abstract": zod.string(),
+  "keywords": zod.array(zod.string()),
+  "manuscript": zod.string(),
+  "wordCount": zod.int(),
+  "estimatedPages": zod.int(),
+  "editorialNotes": zod.array(zod.string())
+})
+
+

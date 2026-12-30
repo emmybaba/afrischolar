@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useGenerateManuscript, type ManuscriptDraft, type ManuscriptGenerationInput } from '@workspace/api-client-react';
+import {
+  getListManuscriptDraftsQueryKey,
+  useCreateManuscriptDraft,
+  useDeleteManuscriptDraft,
+  useGenerateManuscript,
+  useListManuscriptDrafts,
+  type ManuscriptDraft,
+  type ManuscriptGenerationInput,
+  type SavedManuscriptDraft,
+} from '@workspace/api-client-react';
 import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { AlertCircle, ArrowDownToLine, BookOpenText, Check, Clipboard, FileText, Loader2, Save, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,7 +38,8 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-type SavedDraft = { id: string; savedAt: string; title: string; draft: ManuscriptDraft };
+type SavedDraft = SavedManuscriptDraft;
+type DisplayDraft = SavedDraft & { localOnly: boolean };
 
 const initialValues: FormValues = {
   sourceTitle: '',
@@ -44,17 +55,38 @@ function makeStorageKey(userId: string) {
   return `afri-scholar:manuscript-drafts:${encodeURIComponent(userId)}`;
 }
 
+function getUserDraftsQueryKey(userId: string) {
+  return [...getListManuscriptDraftsQueryKey(), userId];
+}
+
 function readSavedDrafts(key: string): SavedDraft[] {
   try {
     const value = window.localStorage.getItem(key);
     if (!value) return [];
     const parsed: unknown = JSON.parse(value);
     return Array.isArray(parsed) ? parsed.filter((item): item is SavedDraft =>
-      !!item && typeof item === 'object' && 'id' in item && 'draft' in item && 'savedAt' in item,
+      !!item &&
+      typeof item === 'object' &&
+      'id' in item && typeof item.id === 'string' &&
+      'title' in item && typeof item.title === 'string' &&
+      'savedAt' in item && typeof item.savedAt === 'string' && !Number.isNaN(Date.parse(item.savedAt)) &&
+      'draft' in item && isManuscriptDraft(item.draft),
     ) : [];
   } catch {
     return [];
   }
+}
+
+function isManuscriptDraft(value: unknown): value is ManuscriptDraft {
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as Record<string, unknown>;
+  return typeof draft.title === 'string' &&
+    typeof draft.abstract === 'string' &&
+    Array.isArray(draft.keywords) && draft.keywords.every((item) => typeof item === 'string') &&
+    typeof draft.manuscript === 'string' &&
+    typeof draft.wordCount === 'number' && Number.isInteger(draft.wordCount) &&
+    typeof draft.estimatedPages === 'number' && Number.isInteger(draft.estimatedPages) &&
+    Array.isArray(draft.editorialNotes) && draft.editorialNotes.every((item) => typeof item === 'string');
 }
 
 function formatError(error: unknown) {
@@ -89,20 +121,32 @@ async function extractText(file: File): Promise<string> {
 
 export default function ManuscriptStudio() {
   const { userId } = useAuth();
-  const [savedDrafts, setSavedDrafts] = useState<SavedDraft[]>([]);
+  const queryClient = useQueryClient();
+  const [localDrafts, setLocalDrafts] = useState<SavedDraft[]>([]);
   const [loadedStorageKey, setLoadedStorageKey] = useState('');
   const [draft, setDraft] = useState<ManuscriptDraft | null>(null);
   const [draftLabel, setDraftLabel] = useState('');
   const [savedMessage, setSavedMessage] = useState('');
+  const [isMigratingDrafts, setIsMigratingDrafts] = useState(false);
+  const [migrationAttempt, setMigrationAttempt] = useState(0);
   const [fileError, setFileError] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
   const [copyState, setCopyState] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mutation = useGenerateManuscript();
+  const savedDraftsQuery = useListManuscriptDrafts({
+    query: {
+      enabled: Boolean(userId),
+      queryKey: getUserDraftsQueryKey(userId ?? 'signed-out'),
+    },
+  });
+  const createSavedDraft = useCreateManuscriptDraft();
+  const deleteSavedDraft = useDeleteManuscriptDraft();
   const storageKey = userId ? makeStorageKey(userId) : '';
   const activeUserId = userId ?? null;
   const activeUserIdRef = useRef<string | null>(activeUserId);
   activeUserIdRef.current = activeUserId;
+  const migrationUserRef = useRef<string | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: initialValues,
@@ -111,24 +155,82 @@ export default function ManuscriptStudio() {
   const sourceText = form.watch('sourceText') || '';
 
   useEffect(() => {
-    setSavedDrafts(storageKey ? readSavedDrafts(storageKey) : []);
+    setLocalDrafts(storageKey ? readSavedDrafts(storageKey) : []);
     setLoadedStorageKey(storageKey);
     setDraft(null);
     setDraftLabel('');
     setSavedMessage('');
+    setIsMigratingDrafts(false);
+    migrationUserRef.current = null;
     form.reset(initialValues);
   }, [storageKey, form]);
 
-  const persistDrafts = (next: SavedDraft[]) => {
-    if (!storageKey) return;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(next));
-      setSavedDrafts(next);
-      setSavedMessage('Saved in this browser for your account.');
-    } catch {
-      setSavedMessage('This browser could not save the draft. Check available local storage and try again.');
+  useEffect(() => {
+    if (
+      !userId ||
+      loadedStorageKey !== storageKey ||
+      !savedDraftsQuery.isSuccess ||
+      migrationUserRef.current === userId
+    ) return;
+
+    const previousDrafts = readSavedDrafts(storageKey);
+    if (!previousDrafts.length) {
+      migrationUserRef.current = userId;
+      return;
     }
-  };
+
+    const migrationUserId = userId;
+    const existingIds = new Set((savedDraftsQuery.data ?? []).map((item) => item.id));
+    migrationUserRef.current = migrationUserId;
+    setIsMigratingDrafts(true);
+
+    void (async () => {
+      try {
+        for (const item of previousDrafts) {
+          if (activeUserIdRef.current !== migrationUserId) return;
+          if (existingIds.has(item.id)) continue;
+          await createSavedDraft.mutateAsync({
+            data: {
+              id: item.id,
+              title: item.title,
+              draft: item.draft,
+              savedAt: item.savedAt,
+            },
+          });
+          existingIds.add(item.id);
+        }
+
+        if (activeUserIdRef.current !== migrationUserId) return;
+        window.localStorage.removeItem(storageKey);
+        setLocalDrafts([]);
+        setSavedMessage('Your existing drafts are now synced to AfriScholar.');
+        await queryClient.invalidateQueries({ queryKey: getUserDraftsQueryKey(migrationUserId) });
+      } catch {
+        if (activeUserIdRef.current === migrationUserId) {
+          migrationUserRef.current = null;
+          setSavedMessage('Older drafts could not sync yet. They remain saved on this device.');
+        }
+      } finally {
+        if (activeUserIdRef.current === migrationUserId) setIsMigratingDrafts(false);
+      }
+    })();
+  }, [
+    userId,
+    storageKey,
+    loadedStorageKey,
+    savedDraftsQuery.isSuccess,
+    savedDraftsQuery.data,
+    createSavedDraft.mutateAsync,
+    queryClient,
+    migrationAttempt,
+  ]);
+
+  const remoteDrafts = userId ? savedDraftsQuery.data ?? [] : [];
+  const remoteIds = new Set(remoteDrafts.map((item) => item.id));
+  const savedDrafts: DisplayDraft[] = [
+    ...remoteDrafts.map((item) => ({ ...item, localOnly: false })),
+    ...localDrafts.filter((item) => !remoteIds.has(item.id)).map((item) => ({ ...item, localOnly: true })),
+  ];
 
   const submit = (values: FormValues) => {
     setSavedMessage('');
@@ -178,18 +280,67 @@ export default function ManuscriptStudio() {
   };
 
   const saveDraft = () => {
-    if (!draft || !storageKey) return;
-    const entry: SavedDraft = {
+    const savingUserId = activeUserIdRef.current;
+    if (!draft || !savingUserId) return;
+    const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       savedAt: new Date().toISOString(),
       title: draft.title || draftLabel || 'Untitled manuscript',
       draft,
     };
-    persistDrafts([entry, ...savedDrafts]);
+    createSavedDraft.mutate(
+      { data: entry },
+      {
+        onSuccess: async () => {
+          if (activeUserIdRef.current !== savingUserId) return;
+          await queryClient.invalidateQueries({ queryKey: getUserDraftsQueryKey(savingUserId) });
+          setSavedMessage('Saved to your AfriScholar account. It will be available on your other devices.');
+        },
+        onError: () => {
+          if (activeUserIdRef.current !== savingUserId || !storageKey) return;
+          try {
+            const next = [entry, ...readSavedDrafts(storageKey)];
+            window.localStorage.setItem(storageKey, JSON.stringify(next));
+            migrationUserRef.current = null;
+            setLocalDrafts(next);
+            setSavedMessage('AfriScholar could not sync this draft. A local copy was saved on this device.');
+          } catch {
+            setSavedMessage('The draft could not be saved. Check your connection and browser storage.');
+          }
+        },
+      },
+    );
   };
 
-  const removeDraft = (id: string) => {
-    persistDrafts(savedDrafts.filter((item) => item.id !== id));
+  const removeDraft = (item: DisplayDraft) => {
+    const deletingUserId = activeUserIdRef.current;
+    if (!deletingUserId) return;
+    if (item.localOnly) {
+      const next = localDrafts.filter((draftItem) => draftItem.id !== item.id);
+      try {
+        if (storageKey) window.localStorage.setItem(storageKey, JSON.stringify(next));
+        setLocalDrafts(next);
+        setSavedMessage('Local-only draft removed from this device.');
+      } catch {
+        setSavedMessage('This browser could not update its saved drafts.');
+      }
+      return;
+    }
+    deleteSavedDraft.mutate(
+      { id: item.id },
+      {
+        onSuccess: async () => {
+          if (activeUserIdRef.current !== deletingUserId) return;
+          await queryClient.invalidateQueries({ queryKey: getUserDraftsQueryKey(deletingUserId) });
+          setSavedMessage('Draft deleted from your AfriScholar account.');
+        },
+        onError: () => {
+          if (activeUserIdRef.current === deletingUserId) {
+            setSavedMessage('The draft could not be deleted. Please try again.');
+          }
+        },
+      },
+    );
   };
 
   const copyManuscript = async () => {
@@ -408,25 +559,27 @@ export default function ManuscriptStudio() {
               </CardContent>
             </Card>
 
-            <Card className="border-dashed bg-card/70" data-testid="section-local-drafts">
+            <Card className="border-dashed bg-card/70" data-testid="section-saved-drafts">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <CardTitle className="font-display text-xl">Saved in this browser</CardTitle>
-                    <CardDescription className="mt-1">Drafts are stored locally for your signed-in account on this device, not synced to AfriScholar.</CardDescription>
+                    <CardTitle className="font-display text-xl">Saved to AfriScholar</CardTitle>
+                    <CardDescription className="mt-1">Saved drafts sync with your signed-in account and are available on your other devices.</CardDescription>
                   </div>
                   <Save className="mt-1 h-4 w-4 shrink-0 text-chart-3" />
                 </div>
               </CardHeader>
               <CardContent className="pt-0">
                 {!userId ? (
-                  <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground" data-testid="status-user-required">Sign in to save drafts to this browser.</p>
+                  <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground" data-testid="status-user-required">Sign in to save and sync drafts.</p>
                 ) : loadedStorageKey !== storageKey ? (
                   <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground" role="status">Loading this account’s drafts…</p>
+                ) : savedDraftsQuery.isLoading && savedDrafts.length === 0 ? (
+                  <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground" role="status">Loading drafts from your AfriScholar account…</p>
                 ) : savedDrafts.length === 0 ? (
                   <div className="rounded-md border border-dashed px-4 py-5 text-center" data-testid="empty-saved-drafts">
                     <p className="text-sm font-medium">No saved drafts yet</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Generate a manuscript, then save a copy here for later review.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Generate a manuscript and save it to your account for later review on any device.</p>
                   </div>
                 ) : (
                   <ul className="divide-y" data-testid="list-saved-drafts">
@@ -434,14 +587,28 @@ export default function ManuscriptStudio() {
                       <li key={item.id} className="flex items-center justify-between gap-3 py-3" data-testid={`saved-draft-${item.id}`}>
                         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setDraft(item.draft); setDraftLabel(item.title); setSavedMessage('Saved draft opened.'); }} data-testid={`button-open-saved-draft-${item.id}`}>
                           <span className="block truncate text-sm font-medium hover:text-primary">{item.title}</span>
-                          <span className="mt-1 block font-mono text-[10px] text-muted-foreground">{new Date(item.savedAt).toLocaleString()}</span>
+                          <span className="mt-1 block font-mono text-[10px] text-muted-foreground">{new Date(item.savedAt).toLocaleString()}{item.localOnly ? ' · local copy awaiting sync' : ''}</span>
                         </button>
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${item.title}`} onClick={() => removeDraft(item.id)} data-testid={`button-delete-saved-draft-${item.id}`}><Trash2 className="h-4 w-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Delete ${item.title}`} disabled={deleteSavedDraft.isPending} onClick={() => removeDraft(item)} data-testid={`button-delete-saved-draft-${item.id}`}><Trash2 className="h-4 w-4" /></Button>
                       </li>
                     ))}
                   </ul>
                 )}
-                {savedMessage && <p role="status" data-testid="status-local-save" className="mt-3 text-xs text-chart-4">{savedMessage}</p>}
+                {savedDraftsQuery.isError && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive" role="alert">
+                    <span>AfriScholar could not load your synced drafts. Any local copies remain available here.</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void savedDraftsQuery.refetch()}>Retry</Button>
+                  </div>
+                )}
+                {isMigratingDrafts && <p role="status" className="mt-3 text-xs text-muted-foreground">Syncing drafts saved earlier in this browser…</p>}
+                {savedMessage && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <p role="status" data-testid="status-draft-save" className="text-xs text-chart-4">{savedMessage}</p>
+                    {savedMessage.includes('could not sync') && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setMigrationAttempt((attempt) => attempt + 1)}>Retry sync</Button>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </section>
@@ -513,7 +680,10 @@ export default function ManuscriptStudio() {
                     </section>
                     <div className="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs leading-relaxed text-muted-foreground">Not yet submitted or peer reviewed. Verify claims, references, authorship, and journal requirements.</p>
-                      <Button type="button" variant="outline" className="shrink-0 gap-2" disabled={!userId} onClick={saveDraft} data-testid="button-save-draft"><Save className="h-4 w-4" />Save draft locally</Button>
+                      <Button type="button" variant="outline" className="shrink-0 gap-2" disabled={!userId || createSavedDraft.isPending} onClick={saveDraft} data-testid="button-save-draft">
+                        {createSavedDraft.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                        {createSavedDraft.isPending ? 'Saving to AfriScholar' : 'Save to AfriScholar'}
+                      </Button>
                     </div>
                   </div>
                 ) : mutation.isError ? (
@@ -530,7 +700,7 @@ export default function ManuscriptStudio() {
                     <h3 className="font-display relative mt-5 text-2xl">A careful first draft starts here.</h3>
                     <p className="relative mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">Add your thesis text and publication direction. Your manuscript will appear here for close review.</p>
                     <div className="relative mt-6 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-2 text-xs text-muted-foreground">
-                      <ShieldCheck className="h-4 w-4 text-chart-4" />Generated drafts are saved only when you choose to save locally.
+                      <ShieldCheck className="h-4 w-4 text-chart-4" />Generated drafts are saved to your account only when you choose to save them.
                     </div>
                   </div>
                 )}

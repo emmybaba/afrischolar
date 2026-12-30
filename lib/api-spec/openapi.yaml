@@ -216,6 +216,76 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ApiError"}
+  /manuscripts/drafts:
+    get:
+      operationId: listManuscriptDrafts
+      summary: List drafts saved by the signed-in researcher
+      responses:
+        "200":
+          description: Saved drafts owned by the current researcher
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/SavedManuscriptDraft"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+    post:
+      operationId: createManuscriptDraft
+      summary: Save a manuscript draft to the signed-in researcher's account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ManuscriptDraftInput"}
+      responses:
+        "200":
+          description: Existing matching draft returned during an idempotent import
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SavedManuscriptDraft"}
+        "201":
+          description: Draft saved
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SavedManuscriptDraft"}
+        "400":
+          description: Invalid draft
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "409":
+          description: Draft identifier is already in use
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+  /manuscripts/drafts/{id}:
+    delete:
+      operationId: deleteManuscriptDraft
+      summary: Delete a draft owned by the signed-in researcher
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, maxLength: 100}}
+      responses:
+        "204":
+          description: Draft deleted
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
+        "404":
+          description: Draft not found
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ApiError"}
 components:
   schemas:
     HealthStatus:
@@ -391,6 +461,22 @@ components:
         wordCount: {type: integer}
         estimatedPages: {type: integer}
         editorialNotes: {type: array, items: {type: string}}
+    ManuscriptDraftInput:
+      type: object
+      required: [title, draft]
+      properties:
+        id: {type: string, maxLength: 100}
+        title: {type: string, minLength: 1, maxLength: 300}
+        draft: {$ref: "#/components/schemas/ManuscriptDraft"}
+        savedAt: {type: string, format: date-time}
+    SavedManuscriptDraft:
+      type: object
+      required: [id, title, draft, savedAt]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        draft: {$ref: "#/components/schemas/ManuscriptDraft"}
+        savedAt: {type: string}
     ApiError:
       type: object
       required: [error]

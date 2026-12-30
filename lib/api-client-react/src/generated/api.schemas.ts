@@ -261,6 +261,25 @@ export interface ManuscriptDraft {
   editorialNotes: string[];
 }
 
+export interface ManuscriptDraftInput {
+  /** @maxLength 100 */
+  id?: string;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     */
+  title: string;
+  draft: ManuscriptDraft;
+  savedAt?: string;
+}
+
+export interface SavedManuscriptDraft {
+  id: string;
+  title: string;
+  draft: ManuscriptDraft;
+  savedAt: string;
+}
+
 export interface ApiError {
   error: string;
 }

@@ -33,7 +33,7 @@ app.use(
 app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 app.use(cors({ credentials: true, origin: true }));
 app.use((req, res, next) => {
-  const parser = req.method === "POST" && req.path === "/api/manuscripts/generate"
+  const parser = req.path.startsWith("/api/manuscripts/")
     ? manuscriptJsonParser
     : defaultJsonParser;
   parser(req, res, next);

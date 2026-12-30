@@ -661,3 +661,77 @@ export const GenerateManuscriptResponse = zod.object({
 })
 
 
+/**
+ * @summary List drafts saved by the signed-in researcher
+ */
+export const ListManuscriptDraftsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "draft": zod.object({
+  "title": zod.string(),
+  "abstract": zod.string(),
+  "keywords": zod.array(zod.string()),
+  "manuscript": zod.string(),
+  "wordCount": zod.int(),
+  "estimatedPages": zod.int(),
+  "editorialNotes": zod.array(zod.string())
+}),
+  "savedAt": zod.string()
+})
+export const ListManuscriptDraftsResponse = zod.array(ListManuscriptDraftsResponseItem)
+
+
+/**
+ * @summary Save a manuscript draft to the signed-in researcher's account
+ */
+export const createManuscriptDraftBodyIdMax = 100;
+
+export const createManuscriptDraftBodyTitleMax = 300;
+
+
+
+export const CreateManuscriptDraftBody = zod.object({
+  "id": zod.string().max(createManuscriptDraftBodyIdMax).optional(),
+  "title": zod.string().min(1).max(createManuscriptDraftBodyTitleMax),
+  "draft": zod.object({
+  "title": zod.string(),
+  "abstract": zod.string(),
+  "keywords": zod.array(zod.string()),
+  "manuscript": zod.string(),
+  "wordCount": zod.int(),
+  "estimatedPages": zod.int(),
+  "editorialNotes": zod.array(zod.string())
+}),
+  "savedAt": zod.coerce.date().optional()
+})
+
+export const CreateManuscriptDraftResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "draft": zod.object({
+  "title": zod.string(),
+  "abstract": zod.string(),
+  "keywords": zod.array(zod.string()),
+  "manuscript": zod.string(),
+  "wordCount": zod.int(),
+  "estimatedPages": zod.int(),
+  "editorialNotes": zod.array(zod.string())
+}),
+  "savedAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a draft owned by the signed-in researcher
+ */
+export const deleteManuscriptDraftPathIdMax = 100;
+
+
+
+export const DeleteManuscriptDraftParams = zod.object({
+  "id": zod.coerce.string().max(deleteManuscriptDraftPathIdMax)
+})
+
+export const DeleteManuscriptDraftResponse = zod.void()
+
+

@@ -37,11 +37,13 @@ import type {
   Institution,
   ListWorksParams,
   ManuscriptDraft,
+  ManuscriptDraftInput,
   ManuscriptGenerationInput,
   Profile,
   ProfileInput,
   Researcher,
   ReviewInput,
+  SavedManuscriptDraft,
   Work,
   WorkDetail,
   WorkInput
@@ -1516,5 +1518,268 @@ export const useGenerateManuscript = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getGenerateManuscriptMutationOptions(options), queryClient);
+    }
+
+export const getListManuscriptDraftsUrl = () => {
+
+
+
+
+  return `/api/manuscripts/drafts`
+}
+
+/**
+ * @summary List drafts saved by the signed-in researcher
+ */
+export const listManuscriptDrafts = async ( options?: Parameters<typeof customFetch>[1]): Promise<SavedManuscriptDraft[]> => {
+
+  return customFetch<SavedManuscriptDraft[]>(getListManuscriptDraftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManuscriptDraftsQueryKey = () => {
+    return [
+    `/api/manuscripts/drafts`
+    ] as const;
+    }
+
+
+export const getListManuscriptDraftsQueryOptions = <TData = Awaited<ReturnType<typeof listManuscriptDrafts>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManuscriptDraftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManuscriptDrafts>>> = ({ signal }) => listManuscriptDrafts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListManuscriptDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof listManuscriptDrafts>>>
+export type ListManuscriptDraftsQueryError = ErrorType<ApiError>
+
+
+export function useListManuscriptDrafts<TData = Awaited<ReturnType<typeof listManuscriptDrafts>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManuscriptDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof listManuscriptDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListManuscriptDrafts<TData = Awaited<ReturnType<typeof listManuscriptDrafts>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listManuscriptDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof listManuscriptDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListManuscriptDrafts<TData = Awaited<ReturnType<typeof listManuscriptDrafts>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List drafts saved by the signed-in researcher
+ */
+
+export function useListManuscriptDrafts<TData = Awaited<ReturnType<typeof listManuscriptDrafts>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listManuscriptDrafts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListManuscriptDraftsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateManuscriptDraftUrl = () => {
+
+
+
+
+  return `/api/manuscripts/drafts`
+}
+
+/**
+ * @summary Save a manuscript draft to the signed-in researcher's account
+ */
+export const createManuscriptDraft = async (manuscriptDraftInput: ManuscriptDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<SavedManuscriptDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SavedManuscriptDraft>(getCreateManuscriptDraftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(manuscriptDraftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateManuscriptDraftMutationKey = () => ['createManuscriptDraft'] as const;
+
+export const getCreateManuscriptDraftMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManuscriptDraft>>, TError,CreateManuscriptDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createManuscriptDraft>>, TError,CreateManuscriptDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateManuscriptDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createManuscriptDraft>>, CreateManuscriptDraftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createManuscriptDraft(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateManuscriptDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createManuscriptDraft>>>
+    export type CreateManuscriptDraftMutationBody = BodyType<ManuscriptDraftInput>
+    export type CreateManuscriptDraftMutationError = ErrorType<ApiError>
+    export type CreateManuscriptDraftMutationVariables = {data: BodyType<ManuscriptDraftInput>}
+
+    /**
+ * @summary Save a manuscript draft to the signed-in researcher's account
+ */
+export const useCreateManuscriptDraft = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManuscriptDraft>>, TError,CreateManuscriptDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createManuscriptDraft>>,
+        TError,
+        CreateManuscriptDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateManuscriptDraftMutationOptions(options), queryClient);
+    }
+
+export const getDeleteManuscriptDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/manuscripts/drafts/${id}`
+}
+
+/**
+ * @summary Delete a draft owned by the signed-in researcher
+ */
+export const deleteManuscriptDraft = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteManuscriptDraftUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteManuscriptDraftMutationKey = () => ['deleteManuscriptDraft'] as const;
+
+export const getDeleteManuscriptDraftMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteManuscriptDraft>>, TError,DeleteManuscriptDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteManuscriptDraft>>, TError,DeleteManuscriptDraftMutationVariables, TContext> => {
+
+const mutationKey = getDeleteManuscriptDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteManuscriptDraft>>, DeleteManuscriptDraftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteManuscriptDraft(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteManuscriptDraftMutationResult = NonNullable<Awaited<ReturnType<typeof deleteManuscriptDraft>>>
+
+    export type DeleteManuscriptDraftMutationError = ErrorType<ApiError>
+    export type DeleteManuscriptDraftMutationVariables = {id: string}
+
+    /**
+ * @summary Delete a draft owned by the signed-in researcher
+ */
+export const useDeleteManuscriptDraft = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteManuscriptDraft>>, TError,DeleteManuscriptDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteManuscriptDraft>>,
+        TError,
+        DeleteManuscriptDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteManuscriptDraftMutationOptions(options), queryClient);
     }
 
